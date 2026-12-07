@@ -73,8 +73,7 @@
                     </div>
                     <div class="text-muted" style="font-size:11.5px;">
                         <i class="fa fa-info-circle"></i>
-                        Dosen Pengampu dapat memasukkan <b>Nilai Angka (0–100)</b> agar sistem otomatis mengonversi ke huruf &amp; kelulusan,
-                        atau memilih keputusan <b>Gagalkan / Terkendala (Tidak Lulus)</b> apabila mahasiswa tidak memenuhi kehadiran/ujian selama Semester Antara.
+                        Dosen Pengampu cukup memasukkan <b>Nilai Angka (0–100)</b>; sistem akan mengonversi nilai huruf serta status kelulusan (<b>Lulus</b> / <b>Tidak Lulus</b>) secara otomatis sesuai ketentuan konversi di atas.
                     </div>
                 </div>
             </div>
@@ -159,23 +158,15 @@
                                 <form action="/dosen/penilaian/simpan/{{ r.item_id }}" method="POST" class="grading-form">
                                     <input type="hidden" name="selected_course" value="{{ selected_course }}">
                                     <div class="row" style="margin-bottom:6px;">
-                                        <div class="col-sm-4" style="padding-right:6px;">
+                                        <div class="col-sm-6" style="padding-right:6px;">
                                             <label style="font-size:11px; margin-bottom:2px;">Nilai Angka (0–100):</label>
                                             <input type="number" name="numeric_score" class="form-control input-sm score-input"
-                                                   min="0" max="100" step="0.5" placeholder="Mis. 85"
+                                                   min="0" max="100" step="0.5" placeholder="Mis. 85" required
                                                    value="{{ r.numeric_score if r.numeric_score is not none else '' }}">
                                         </div>
-                                        <div class="col-sm-5" style="padding-left:6px; padding-right:6px;">
-                                            <label style="font-size:11px; margin-bottom:2px;">Keputusan Dosen:</label>
-                                            <select name="decision" class="form-control input-sm decision-select">
-                                                <option value="auto" selected>Otomatis dari Nilai Angka</option>
-                                                <option value="Lulus" {% if r.pass_status == 'Lulus' %}data-prev="1"{% endif %}>Luluskan (Lulus)</option>
-                                                <option value="Tidak Lulus" {% if r.pass_status == 'Tidak Lulus' %}data-prev="1"{% endif %}>Gagalkan / Terkendala (Tidak Lulus)</option>
-                                            </select>
-                                        </div>
-                                        <div class="col-sm-3" style="padding-left:6px;">
-                                            <label style="font-size:11px; margin-bottom:2px;">Preview:</label>
-                                            <div class="live-grade-preview" style="padding-top:4px; font-size:11.5px; color:#666;">
+                                        <div class="col-sm-6" style="padding-left:6px;">
+                                            <label style="font-size:11px; margin-bottom:2px;">Preview Konversi &amp; Kelulusan Otomatis:</label>
+                                            <div class="live-grade-preview" style="padding-top:4px; font-size:12px; color:#666;">
                                                 {% if r.final_grade %}
                                                     <b>{{ r.final_grade }}</b> ({{ r.pass_status }})
                                                 {% else %}
@@ -226,20 +217,7 @@
 
     function updatePreview($form) {
         var raw = $.trim($form.find('.score-input').val());
-        var decision = $form.find('.decision-select').val();
         var $preview = $form.find('.live-grade-preview');
-
-        if (decision === 'Tidak Lulus') {
-            var sc = raw === '' ? 0 : parseFloat(raw);
-            if (isNaN(sc) || sc < 0 || sc > 100) {
-                $preview.html('<span class="text-danger">0–100</span>');
-                return;
-            }
-            var gFail = computeGrade(sc);
-            var letter = gFail.status === 'Lulus' ? 'E' : gFail.letter;
-            $preview.html('<b class="text-danger">' + letter + '</b> <span class="text-danger">(Tidak Lulus)</span>');
-            return;
-        }
 
         if (raw === '') {
             $preview.html('<span class="text-muted">&mdash;</span>');
@@ -253,17 +231,13 @@
         }
 
         var g = computeGrade(val);
-        if (decision === 'Lulus' && g.status !== 'Lulus') {
-            $preview.html('<span class="text-danger">Min. 55 (C)</span>');
-            return;
-        }
         $preview.html('<b class="' + g.cls + '">' + g.letter + '</b> <span class="' + g.cls + '">(' + g.status + ')</span>');
     }
 
     $(document).ready(function() {
         $('.grading-form').each(function() {
             var $form = $(this);
-            $form.find('.score-input, .decision-select').on('input change', function() {
+            $form.find('.score-input').on('input change', function() {
                 updatePreview($form);
             });
         });

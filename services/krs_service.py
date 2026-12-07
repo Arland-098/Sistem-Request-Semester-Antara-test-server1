@@ -619,46 +619,24 @@ def submit_course_grade(
     """
     Penilaian Akhir Semester Antara oleh Dosen Pengampu MK:
     - Konversi otomatis nilai angka (0-100) ke huruf (A s.d. E) & status Lulus / Tidak Lulus.
-    - Mendukung keputusan eksplisit Dosen ('Lulus' atau 'Tidak Lulus' jika mahasiswa terkendala).
+    - Status kelulusan selalu ditentukan otomatis dari nilai angka (tanpa override manual).
     - Menyinkronkan nilai ke tabel student_grades bila nilai baru lebih baik / belum tercatat.
     """
-    clean_decision = (decision or 'auto').strip()
-    if clean_decision not in ('auto', 'Lulus', 'Tidak Lulus'):
-        clean_decision = 'auto'
+    del decision  # Keputusan kelulusan selalu otomatis dari nilai angka
     clean_notes = (grade_notes or '').strip()
 
     raw_text = '' if numeric_score_raw is None else str(numeric_score_raw).strip()
-    score: float | None = None
-    if raw_text != '':
-        try:
-            score = round(float(raw_text.replace(',', '.')), 2)
-        except ValueError:
-            return False, "Nilai angka harus berupa angka valid antara 0 sampai 100."
-        if score < 0 or score > 100:
-            return False, "Nilai angka harus berada dalam rentang 0 sampai 100."
+    if raw_text == '':
+        return False, "Nilai angka (0–100) wajib diisi sebelum mengirim nilai."
 
-    if clean_decision == 'Tidak Lulus':
-        if score is None:
-            score = 0.0
-        letter, _, auto_status = convert_score_to_grade(score)
-        if auto_status == 'Lulus':
-            # Dosen menggagalkan mahasiswa secara eksplisit karena kendala (mis. kehadiran/tidak ikut UAS)
-            letter = 'E'
-        pass_status = 'Tidak Lulus'
-    elif clean_decision == 'Lulus':
-        if score is None:
-            return False, "Masukkan nilai angka (minimal 55) untuk meluluskan mahasiswa."
-        letter, _, auto_status = convert_score_to_grade(score)
-        if auto_status != 'Lulus':
-            return False, (
-                f"Nilai angka {score:g} ({letter}) berada di bawah batas kelulusan (minimal 55 / nilai C). "
-                "Gunakan nilai >= 55 untuk meluluskan atau pilih keputusan Tidak Lulus."
-            )
-        pass_status = 'Lulus'
-    else:
-        if score is None:
-            return False, "Nilai angka (0–100) wajib diisi sebelum mengirim nilai."
-        letter, _, pass_status = convert_score_to_grade(score)
+    try:
+        score = round(float(raw_text.replace(',', '.')), 2)
+    except ValueError:
+        return False, "Nilai angka harus berupa angka valid antara 0 sampai 100."
+    if score < 0 or score > 100:
+        return False, "Nilai angka harus berada dalam rentang 0 sampai 100."
+
+    letter, _, pass_status = convert_score_to_grade(score)
 
     conn = get_db()
     try:

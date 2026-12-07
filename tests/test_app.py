@@ -737,11 +737,27 @@ class SemesterAntaraPdfWorkflowTestCase(unittest.TestCase):
             roster = get_lecturer_official_roster(dosen1['id'])
         revand_item = next(r for r in roster if r['nim_nip'] == '1065829174' and r['course_code'] == 'FST6091501')
 
+        # 3b. Verify /dosen/penilaian does NOT expose manual decision dropdown & ignores manual override
+        penilaian_html = self.client.get('/dosen/penilaian').data.decode('utf-8')
+        self.assertNotIn('name="decision"', penilaian_html)
+
+        res_override_ignored = self.client.post(
+            f"/dosen/penilaian/simpan/{revand_item['item_id']}",
+            data={
+                'numeric_score': '100',
+                'decision': 'Tidak Lulus',
+                'grade_notes': 'Uji abai override manual.',
+            },
+            follow_redirects=True,
+        )
+        self.assertEqual(res_override_ignored.status_code, 200)
+        self.assertIn(b'berhasil dikirim: 100 (A', res_override_ignored.data)
+        self.assertIn(b'Lulus', res_override_ignored.data)
+
         res_pass = self.client.post(
             f"/dosen/penilaian/simpan/{revand_item['item_id']}",
             data={
                 'numeric_score': '86',
-                'decision': 'auto',
                 'grade_notes': 'Hadir lengkap 16 pertemuan & lulus UAS.',
             },
             follow_redirects=True,
@@ -764,13 +780,12 @@ class SemesterAntaraPdfWorkflowTestCase(unittest.TestCase):
         self.assertIn('Hadir lengkap 16 pertemuan &amp; lulus UAS.', val_html)
         self._logout()
 
-        # 5. Simulate obstacle / fail override: dosen1 marks student Tidak Lulus (Gagal) due to attendance issue
+        # 5. Failing numeric score (< 55) automatically produces Tidak Lulus (D)
         self._login('198003152006042002', 'dosen123')
         res_fail = self.client.post(
             f"/dosen/penilaian/simpan/{revand_item['item_id']}",
             data={
                 'numeric_score': '42',
-                'decision': 'Tidak Lulus',
                 'grade_notes': 'Terkendala kehadiran kurang dari 75% dan tidak ikut UAS.',
             },
             follow_redirects=True,
