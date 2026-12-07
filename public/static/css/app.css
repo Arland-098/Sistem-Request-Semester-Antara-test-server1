@@ -537,6 +537,42 @@ tr.table-common-even td {
     color: #7c5800 !important;
     border-color: #fde68a !important;
 }
+.alert-danger,
+.alert-error {
+    background-color: #fef2f2 !important;
+    color: #1f2937 !important;
+    border: 1px solid #fca5a5 !important;
+    border-left: 4px solid #dc2626 !important;
+}
+.alert-danger .fa,
+.alert-error .fa {
+    color: #dc2626;
+}
+.alert-dismissible {
+    position: relative;
+    padding: 12px 42px 12px 16px !important;
+    line-height: 1.5;
+}
+.alert-dismissible .close {
+    position: absolute !important;
+    top: 50% !important;
+    right: 12px !important;
+    transform: translateY(-50%);
+    float: none !important;
+    margin: 0 !important;
+    padding: 4px 6px !important;
+    line-height: 1 !important;
+    font-size: 20px !important;
+    color: #374151 !important;
+    opacity: 0.75;
+    text-shadow: none;
+    background: transparent !important;
+}
+.alert-dismissible .close:hover,
+.alert-dismissible .close:focus {
+    opacity: 1;
+    color: #111827 !important;
+}
 
 /* Kotak peringatan periode tutup (sesuai referensi Portal Akademik) */
 .sa-closed-warning-box {
