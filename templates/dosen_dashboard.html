@@ -1,59 +1,36 @@
 {% extends 'base.html' %}
-{% block title %}Dasbor Dosen Pengampu - Kesediaan Mengajar, Dispensasi &amp; Peserta Lunas{% endblock %}
+{% block title %}Penugasan Mengajar - Dosen Pengampu{% endblock %}
 
 {% block breadcrumb %}
 <li><a href="#">Dosen Pengampu</a></li>
-<li class="active">Penugasan, Konfirmasi Dispensasi &amp; Peserta Resmi</li>
+<li class="active">Penugasan Mengajar</li>
 {% endblock %}
 
 {% block content %}
 <div class="row">
     <div class="col-lg-12">
         <div class="col-padded">
-            <h4 class="page-header">
-                Dasbor Dosen Pengampu Mata Kuliah
-            </h4>
-
-            <div class="well well-sm" style="background:#f8f9fa; border-color:#e9ecef; margin-bottom:20px;">
-                <div class="row" style="font-size:12px;">
-                    <div class="col-md-7">
-                        <strong>Nama Dosen Pengampu:</strong> {{ current_user.name }}<br>
-                        <strong>NIP:</strong> {{ current_user.nim_nip }} | <strong>Program Studi:</strong> {{ current_user.prodi }}
-                    </div>
-                    <div class="col-md-5 text-right">
-                        <span class="label label-info" style="font-size:12px;">{{ active_semester }}</span>
-                    </div>
-                </div>
-            </div>
-
-            <div class="alert alert-info" role="alert" style="font-size:12.5px;">
-                <strong><i class="fa fa-info-circle"></i> Panduan Dosen Pengampu:</strong>
-                Konfirmasi kesediaan mengajar (reguler maupun kelas dispensasi &lt; 10 peserta), lalu pantau daftar peserta resmi yang sudah lunas VA.
-            </div>
-
-            <h5 style="font-weight:700; color:#212529; margin-top:20px;">
-                1. Penugasan Mengajar &amp; Konfirmasi Kelas Dispensasi
-            </h5>
+            <h4 class="page-header">Penugasan Mengajar</h4>
 
             <div class="table-responsive">
                 <table class="table table-bordered table-hover" style="font-size:12.5px; vertical-align:middle;">
                     <thead style="background:#ecf0f2; color:#000;">
                         <tr>
-                            <th class="text-center" style="width: 35px;">No</th>
-                            <th style="width: 90px;">Kode MK</th>
-                            <th>Nama Mata Kuliah</th>
-                            <th class="text-center" style="width: 45px;">SKS</th>
-                            <th>Jadwal &amp; Ruang Luring</th>
-                            <th class="text-center" style="width: 115px;">Disetujui DPA / Kuota</th>
-                            <th class="text-center" style="width: 135px;">Status Kelas Prodi</th>
-                            <th class="text-center" style="width: 240px;">Konfirmasi Dosen</th>
+                            <th class="text-center" style="width: 40px;">No</th>
+                            <th>Kode Mata Kuliah</th>
+                            <th class="text-center" style="width: 55px;">SKS</th>
+                            <th>Waktu &amp; Tempat</th>
+                            <th class="text-center" style="width: 110px;">Kursi Terisi</th>
+                            <th class="text-center" style="width: 140px;">Status Prodi</th>
+                            <th class="text-center" style="width: 155px;">Konfirmasi</th>
+                            <th class="text-center" style="width: 155px;">Kelas Dispensasi</th>
                         </tr>
                     </thead>
                     <tbody>
                         {% if not courses %}
                         <tr>
                             <td colspan="8" class="text-center text-muted" style="padding:25px;">
-                                <i class="fa fa-info-circle"></i> Belum ada mata kuliah yang ditugaskan kepada Anda pada Semester Antara ini.
+                                Belum ada mata kuliah yang ditugaskan.
                             </td>
                         </tr>
                         {% endif %}
@@ -62,156 +39,67 @@
                         {% set is_dispensation_requested = (c.dispensation_requested == 1 or c.status == 'Menunggu Kebijakan Prodi') %}
                         <tr>
                             <td class="text-center">{{ loop.index }}</td>
-                            <td><strong>{{ c.code }}</strong></td>
                             <td>
-                                <b>{{ c.name }}</b><br>
-                                <small class="text-muted">{{ c.prodi_name }}</small>
+                                <strong>{{ c.code }}</strong><br>
+                                <small class="text-muted">{{ c.name }}</small>
                             </td>
                             <td class="text-center col-sks"><b>{{ c.sks }}</b></td>
                             <td>
-                                {{ c.schedule_day }}, {{ c.schedule_time }}<br>
-                                <small class="text-muted"><i class="fa fa-building-o"></i> {{ c.room }}</small>
+                                <div>{{ c.schedule_day }}, {{ c.schedule_time }}</div>
+                                <small class="text-muted">{{ c.room }}</small>
                             </td>
                             <td class="text-center">
-                                <b>{{ c.approved_count }}</b> disetujui <small class="text-muted">(Kursi: {{ c.enrolled_count }}/{{ c.quota }})</small>
-                                {% if c.approved_count < 10 %}
-                                    <br><span class="label label-warning" style="font-size:10px;">&lt; 10 Peserta</span>
-                                {% endif %}
+                                <b>{{ c.enrolled_count }}</b> / {{ c.quota }}
                             </td>
                             <td class="text-center">
                                 {% if c.status == 'Dibuka' %}
-                                    <span class="badge-status status-dibuka"><i class="fa fa-check"></i> Dibuka</span>
+                                    <span class="badge-status status-dibuka">Dibuka</span>
                                 {% elif c.status == 'Dispensasi Buka' %}
-                                    <span class="badge-status status-dispensasi"><i class="fa fa-handshake-o"></i> Dispensasi Buka</span>
+                                    <span class="badge-status status-dispensasi">Dispensasi Buka</span>
                                 {% elif c.status == 'Dibatalkan' %}
-                                    <span class="badge-status status-dibatalkan"><i class="fa fa-times"></i> Dibatalkan</span>
+                                    <span class="badge-status status-dibatalkan">Dibatalkan</span>
                                 {% elif c.status == 'Menunggu Kebijakan Prodi' %}
-                                    <span class="badge-status status-menunggu"><i class="fa fa-hourglass-half"></i> Kebijakan Prodi</span>
+                                    <span class="badge-status status-menunggu">Evaluasi Prodi</span>
                                 {% elif c.status == 'Ditawarkan' %}
                                     <span class="label label-info">Ditawarkan</span>
                                 {% else %}
-                                    <span class="badge-status status-menunggu"><i class="fa fa-clock-o"></i> Menunggu</span>
+                                    <span class="badge-status status-menunggu">{{ c.status }}</span>
                                 {% endif %}
                             </td>
                             <td class="text-center">
-                                <div style="margin-bottom:6px;">
-                                    <span style="font-size:11px; font-weight:bold; color:#444;">Kesediaan Mengajar:</span><br>
-                                    {% if c.lecturer_agreed == 1 %}
-                                        <span class="label label-success"><i class="fa fa-check"></i> Bersedia Mengajar</span>
-                                    {% elif c.lecturer_agreed == -1 %}
-                                        <span class="label label-danger"><i class="fa fa-times"></i> Tidak Bersedia</span>
-                                    {% else %}
-                                        <form action="/dosen/confirm/{{ c.id }}" method="POST" style="display:inline-block;">
-                                            <input type="hidden" name="agreed" value="1">
-                                            <button type="submit" class="btn btn-xs btn-primary"><i class="fa fa-check"></i> Bersedia</button>
-                                        </form>
-                                        <form action="/dosen/confirm/{{ c.id }}" method="POST" style="display:inline-block;">
-                                            <input type="hidden" name="agreed" value="0">
-                                            <button type="submit" class="btn btn-xs btn-danger"><i class="fa fa-times"></i> Menolak</button>
-                                        </form>
-                                    {% endif %}
-                                </div>
-
+                                {% if c.lecturer_agreed == 1 %}
+                                    <span class="label label-success"><i class="fa fa-check"></i> Bersedia</span>
+                                {% elif c.lecturer_agreed == -1 %}
+                                    <span class="label label-danger"><i class="fa fa-times"></i> Tolak</span>
+                                {% else %}
+                                    <form action="/dosen/confirm/{{ c.id }}" method="POST" style="display:inline-block;">
+                                        <input type="hidden" name="agreed" value="1">
+                                        <button type="submit" class="btn btn-xs btn-primary"><i class="fa fa-check"></i> Bersedia</button>
+                                    </form>
+                                    <form action="/dosen/confirm/{{ c.id }}" method="POST" style="display:inline-block;">
+                                        <input type="hidden" name="agreed" value="0">
+                                        <button type="submit" class="btn btn-xs btn-danger"><i class="fa fa-times"></i> Tolak</button>
+                                    </form>
+                                {% endif %}
+                            </td>
+                            <td class="text-center">
                                 {% if is_dispensation_requested %}
-                                <div style="border-top:1px dashed #ccc; padding-top:6px; margin-top:6px;">
-                                    <span style="font-size:11px; font-weight:bold; color:#b78103;">Permohonan Dispensasi Prodi (&lt;10):</span><br>
                                     {% if c.lecturer_dispensation_agreed == 1 %}
-                                        <span class="label label-info"><i class="fa fa-check"></i> Bersedia Dispensasi</span>
+                                        <span class="label label-info"><i class="fa fa-check"></i> Bersedia</span>
                                     {% elif c.lecturer_dispensation_agreed == -1 %}
-                                        <span class="label label-danger"><i class="fa fa-times"></i> Tolak Dispensasi</span>
+                                        <span class="label label-danger"><i class="fa fa-times"></i> Tolak</span>
                                     {% else %}
-                                        <form action="/dosen/dispensasi/{{ c.id }}" method="POST" style="display:inline-block; margin-top:3px;">
+                                        <form action="/dosen/dispensasi/{{ c.id }}" method="POST" style="display:inline-block;">
                                             <input type="hidden" name="agreed" value="1">
-                                            <button type="submit" class="btn btn-xs btn-warning">
-                                                <i class="fa fa-handshake-o"></i> Konfirmasi Bersedia
-                                            </button>
+                                            <button type="submit" class="btn btn-xs btn-warning">Bersedia</button>
                                         </form>
-                                        <form action="/dosen/dispensasi/{{ c.id }}" method="POST" style="display:inline-block; margin-top:3px;">
+                                        <form action="/dosen/dispensasi/{{ c.id }}" method="POST" style="display:inline-block;">
                                             <input type="hidden" name="agreed" value="0">
-                                            <button type="submit" class="btn btn-xs btn-default">
-                                                <i class="fa fa-ban"></i> Tidak Bersedia
-                                            </button>
+                                            <button type="submit" class="btn btn-xs btn-default">Tolak</button>
                                         </form>
-                                    {% endif %}
-                                </div>
-                                {% endif %}
-                            </td>
-                        </tr>
-                        {% endfor %}
-                    </tbody>
-                </table>
-            </div>
-
-            <div class="clearfix" style="margin-top:30px; margin-bottom:8px;">
-                <h5 id="roster" style="font-weight:700; color:#212529; margin:0; display:inline-block;">
-                    2. Jadwal Mengajar Definitif &amp; Daftar Peserta Resmi Lunas
-                </h5>
-                <a href="/dosen/penilaian" class="btn btn-sm btn-primary pull-right" style="font-weight:700;">
-                    <i class="fa fa-pencil"></i> Buka Lembar Penilaian &amp; Kirim Nilai SA &rarr;
-                </a>
-            </div>
-            <p class="text-muted" style="font-size:12px; margin-bottom:12px;">
-                Hanya menampilkan mahasiswa pada kelas yang sudah resmi <b>Dibuka / Dispensasi Buka</b> dan telah melunasi tagihan Virtual Account (<b>Terdaftar Resmi</b>).
-            </p>
-            <div class="table-responsive">
-                <table class="table table-bordered table-hover" style="font-size:12.5px; vertical-align:middle;">
-                    <thead style="background:#ecf0f2; color:#000;">
-                        <tr>
-                            <th class="text-center" style="width: 35px;">No</th>
-                            <th style="width: 95px;">Kode MK</th>
-                            <th>Mata Kuliah &amp; Jadwal Definitif</th>
-                            <th style="width: 105px;">NIM</th>
-                            <th>Nama Mahasiswa Peserta Resmi</th>
-                            <th>Prodi</th>
-                            <th class="text-center">Status Bayar VA</th>
-                            <th class="text-center" style="width: 145px;">Nilai &amp; Kelulusan SA</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        {% if not official_roster %}
-                        <tr>
-                            <td colspan="8" class="text-center text-muted" style="padding:20px;">
-                                Belum ada mahasiswa peserta resmi yang melunasi tagihan pada kelas definitif Anda.
-                            </td>
-                        </tr>
-                        {% endif %}
-
-                        {% for r in official_roster %}
-                        <tr>
-                            <td class="text-center">{{ loop.index }}</td>
-                            <td>
-                                <strong>{{ r.course_code }}</strong><br>
-                                <span class="label label-info" style="font-size:10px;">{{ r.class_status }}</span>
-                            </td>
-                            <td>
-                                <b>{{ r.course_name }}</b> ({{ r.sks }} SKS)<br>
-                                <small class="text-muted"><i class="fa fa-clock-o"></i> {{ r.schedule_day }}, {{ r.schedule_time }} | <i class="fa fa-building-o"></i> {{ r.room }}</small>
-                            </td>
-                            <td><code>{{ r.nim_nip }}</code></td>
-                            <td>
-                                <b>{{ r.student_name }}</b><br>
-                                <small class="text-muted">Sem. {{ r.semester }} ({{ r.jenis_pengambilan }})</small>
-                            </td>
-                            <td>{{ r.prodi }}</td>
-                            <td class="text-center">
-                                <span class="label label-success"><i class="fa fa-check"></i> Lunas (Resmi)</span><br>
-                                <small class="text-muted">{{ r.bank_name }}</small>
-                            </td>
-                            <td class="text-center">
-                                {% if r.final_grade %}
-                                    <span class="grade-pill {% if r.final_grade in ['A', 'A-'] %}grade-a{% elif r.final_grade in ['B+', 'B', 'B-'] %}grade-b{% elif r.final_grade in ['C+', 'C'] %}grade-c{% else %}grade-fail{% endif %}" style="font-size:11.5px; padding:2px 8px;">
-                                        {{ r.final_grade }}
-                                    </span>
-                                    <small style="font-weight:700; color:#212529;">({{ "%.0f"|format(r.numeric_score) if r.numeric_score is not none else '-' }})</small><br>
-                                    {% if r.pass_status == 'Lulus' %}
-                                        <span class="label label-success" style="font-size:10px;">Lulus</span>
-                                    {% else %}
-                                        <span class="label label-danger" style="font-size:10px;">Tidak Lulus</span>
                                     {% endif %}
                                 {% else %}
-                                    <a href="/dosen/penilaian?course={{ r.course_code }}" class="btn btn-xs btn-default">
-                                        <i class="fa fa-pencil"></i> Input Nilai
-                                    </a>
+                                    <span class="text-muted">-</span>
                                 {% endif %}
                             </td>
                         </tr>

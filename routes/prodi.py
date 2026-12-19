@@ -372,10 +372,11 @@ def rekap():
 @roles_required('prodi')
 def tutup():
     ready_cnt, under_cnt = set_manual_registration_status('Tutup') or (0, 0)
+    total_opened = ready_cnt + under_cnt
     flash(
         f"Pendaftaran Semester Antara resmi DITUTUP secara paksa (jadwal otomatis dinonaktifkan). "
-        f"{ready_cnt} kelas memenuhi kuota minimal dan "
-        f"{under_cnt} kelas di bawah kuota ditandai Menunggu Kebijakan Prodi.",
+        f"Default {total_opened} kelas ditetapkan berstatus Dibuka ({ready_cnt} memenuhi kuota minimal, "
+        f"{under_cnt} di bawah kuota — masih dapat disesuaikan di Evaluasi Kuota & Status Kelas).",
         "warning",
     )
     if request.form.get('source') == 'monitoring':
@@ -402,7 +403,7 @@ def export_csv():
     output = io.StringIO()
     writer = csv.writer(output, delimiter=';')
     writer.writerow([
-        'NO', 'NIM', 'NAMA MAHASISWA', 'PROGRAM STUDI', 'DOSEN PA (DPA)',
+        'NO', 'NIM', 'NAMA MAHASISWA', 'PROGRAM STUDI', 'DOSEN PEMBIMBING AKADEMIK',
         'KODE MK', 'NAMA MATA KULIAH', 'SKS', 'JENIS AMBIL', 'RUANG KELAS',
         'HARI', 'WAKTU', 'DOSEN PENGAMPU', 'STATUS KELAS', 'STATUS KRS',
         'STATUS PEMBAYARAN', 'BANK MITRA', 'NO VIRTUAL ACCOUNT',

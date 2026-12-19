@@ -39,6 +39,16 @@ def get_config(key: str, default: str | None = None) -> str | None:
         conn.close()
 
 
+def get_all_configs() -> dict[str, str]:
+    """Return all key-value pairs from system_config in a single query."""
+    conn = get_db()
+    try:
+        rows = conn.execute("SELECT key, value FROM system_config").fetchall()
+        return {row['key']: row['value'] for row in rows if row['value'] is not None}
+    finally:
+        conn.close()
+
+
 def set_config(key: str, value: object) -> None:
     conn = get_db()
     try:
@@ -190,10 +200,15 @@ def sync_registration_schedule(now: datetime | None = None) -> str:
 
 
 def sync_all_feature_schedules(now: datetime | None = None) -> dict[str, str]:
-    return {
-        feat: sync_feature_schedule(feat, now=now)
-        for feat in ('registration', 'proposal', 'payment')
-    }
+    cfg = get_all_configs()
+    results: dict[str, str] = {}
+    for feat in ('registration', 'proposal', 'payment'):
+        spec = FEATURE_CONFIG_KEYS[feat]
+        if (cfg.get(spec['mode']) or 'manual') == 'auto':
+            results[feat] = sync_feature_schedule(feat, now=now)
+        else:
+            results[feat] = cfg.get(spec['status']) or 'Buka'
+    return results
 
 
 def set_manual_feature_status(feature: str, status: str) -> tuple[int, int] | None:

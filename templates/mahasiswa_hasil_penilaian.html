@@ -29,7 +29,7 @@
                         <strong>Semester / IPK:</strong> Semester {{ student.semester }} &bull; IPK <b>{{ "%.2f"|format(student.ipk or 0) }}</b>
                     </div>
                     <div class="col-md-4 col-sm-12">
-                        <strong>Dosen PA (DPA):</strong><br>
+                        <strong>Dosen Pembimbing Akademik:</strong><br>
                         <i class="fa fa-user-circle"></i> {{ student.dpa_name or 'Anif Hanifa Setianingrum, M.Si.' }}
                     </div>
                 </div>
@@ -81,6 +81,7 @@
                                     <th class="text-center" style="width:40px;">No</th>
                                     <th style="width:105px;">Kode MK</th>
                                     <th>Mata Kuliah &amp; Dosen</th>
+                                    <th>Waktu &amp; Tempat</th>
                                     <th class="text-center" style="width:55px;">SKS</th>
                                     <th class="text-center" style="width:95px;">Nilai Angka</th>
                                     <th class="text-center" style="width:90px;">Nilai Huruf</th>
@@ -100,6 +101,10 @@
                                             &bull; {{ item.jenis_pengambilan }}
                                         </small>
                                     </td>
+                                    <td>
+                                        <div><i class="fa fa-clock-o text-muted"></i> {{ item.schedule_day }}, {{ item.schedule_time }}</div>
+                                        <small class="text-muted"><i class="fa fa-map-marker"></i> {{ item.room }}</small>
+                                    </td>
                                     <td class="text-center"><b>{{ item.sks }}</b></td>
                                     <td class="text-center">
                                         {% if item.numeric_score is not none %}
@@ -110,20 +115,18 @@
                                     </td>
                                     <td class="text-center">
                                         {% if item.final_grade %}
-                                            <span class="grade-pill {% if item.final_grade in ['A', 'A-'] %}grade-a{% elif item.final_grade in ['B+', 'B', 'B-'] %}grade-b{% elif item.final_grade in ['C+', 'C'] %}grade-c{% else %}grade-fail{% endif %}">
-                                                {{ item.final_grade }}
-                                            </span>
+                                            <strong>{{ item.final_grade }}</strong>
                                         {% else %}
-                                            <span class="grade-pill grade-none">&mdash;</span>
+                                            <span class="text-muted">&mdash;</span>
                                         {% endif %}
                                     </td>
                                     <td class="text-center">
                                         {% if item.pass_status == 'Lulus' %}
-                                            <span class="label label-success"><i class="fa fa-check-circle"></i> Lulus</span>
+                                            <span>Lulus</span>
                                         {% elif item.pass_status == 'Tidak Lulus' %}
-                                            <span class="label label-danger"><i class="fa fa-times-circle"></i> Tidak Lulus</span>
+                                            <span>Tidak Lulus</span>
                                         {% else %}
-                                            <span class="label label-warning"><i class="fa fa-clock-o"></i> Menunggu Nilai</span>
+                                            <span>Menunggu Nilai</span>
                                         {% endif %}
                                     </td>
                                     <td>
@@ -174,19 +177,11 @@
             <div style="clear:both;">
                 {% for sem in [1, 2, 3, 4, 5, 6] %}
                 {% set sem_courses = grouped_courses.get(sem, []) %}
-                {% set sa_cnt = semester_sa_counts.get(sem, 0) %}
-                {% set graded_cnt = semester_graded_counts.get(sem, 0) %}
                 <div class="urlShowingMatkul" onclick="toggleNilaiSemester({{ sem }})">
                     <a id="showingNilai_{{ sem }}" href="javascript:void(0)" class="hideMatkul">
                         <i class="fa fa-graduation-cap"></i>
                         &nbsp;
                         <strong>Paket Semester {{ sem }}</strong>
-                        <span style="font-weight:normal; font-size:12px; color:#555; margin-left:6px;">
-                            ({{ sem_courses|length }} Mata Kuliah{% if graded_cnt > 0 %} &bull; {{ graded_cnt }} Terisi Nilai{% endif %})
-                        </span>
-                        {% if sa_cnt > 0 %}
-                            <span class="label label-success" style="font-size:10px; margin-left:8px;">{{ sa_cnt }} MK SA</span>
-                        {% endif %}
                         <div style="float:right;">
                             <span class="nilaiChevronDown{{ sem }}" style="display: inline;">
                                 <i class="fa fa-chevron-circle-down"></i>
@@ -204,26 +199,27 @@
                             <thead style="background:#ecf0f2; color:#000;">
                                 <tr>
                                     <th width="4%" class="text-center">No.</th>
-                                    <th width="11%">Kode</th>
-                                    <th width="29%">Mata Kuliah &amp; Dosen Pengampu</th>
+                                    <th width="10%">Kode</th>
+                                    <th width="22%">Mata Kuliah &amp; Dosen Pengampu</th>
+                                    <th width="16%">Waktu &amp; Tempat</th>
                                     <th width="7%" class="text-center">Kelas</th>
                                     <th width="5%" class="text-center">SKS</th>
-                                    <th width="10%" class="text-center">Nilai Angka</th>
-                                    <th width="10%" class="text-center">Nilai Huruf</th>
-                                    <th width="24%" class="text-center">Status Kelulusan &amp; Keterangan</th>
+                                    <th width="8%" class="text-center">Nilai Angka</th>
+                                    <th width="8%" class="text-center">Nilai Huruf</th>
+                                    <th width="20%" class="text-center">Status Kelulusan &amp; Keterangan</th>
                                 </tr>
                             </thead>
                             <tbody>
                                 {% if not sem_courses %}
                                 <tr>
-                                    <td colspan="8" class="text-center text-muted" style="padding:20px;">
+                                    <td colspan="9" class="text-center text-muted" style="padding:20px;">
                                         <i class="fa fa-info-circle"></i> Tidak ada mata kuliah pada Paket Semester {{ sem }} untuk filter Prodi ini.
                                     </td>
                                 </tr>
                                 {% endif %}
 
                                 {% for c in sem_courses %}
-                                <tr {% if c.grade_source == 'SA' %}style="background:#f7fffb;"{% endif %}>
+                                <tr>
                                     <td class="text-center">{{ loop.index }}.</td>
                                     <td>
                                         <strong style="color:#212529;">{{ c.code }}</strong><br>
@@ -234,6 +230,10 @@
                                         <small class="text-muted">
                                             <i class="fa fa-user-circle"></i> {{ c.lecturer_name or 'Belum Ditugaskan' }}
                                         </small>
+                                    </td>
+                                    <td>
+                                        <div><i class="fa fa-clock-o text-muted"></i> {{ c.schedule_day }}, {{ c.schedule_time }}</div>
+                                        <small class="text-muted"><i class="fa fa-map-marker"></i> {{ c.room }}</small>
                                     </td>
                                     <td class="text-center">
                                         <span class="btn btn-default btn-xs" style="font-weight:bold; font-size:11px; padding:2px 8px; border-radius:3px;">
@@ -250,37 +250,33 @@
                                     </td>
                                     <td class="text-center">
                                         {% if c.final_grade %}
-                                            <span class="grade-pill {% if c.final_grade in ['A', 'A-'] %}grade-a{% elif c.final_grade in ['B+', 'B', 'B-'] %}grade-b{% elif c.final_grade in ['C+', 'C'] %}grade-c{% else %}grade-fail{% endif %}">
-                                                {{ c.final_grade }}
-                                            </span>
+                                            <strong>{{ c.final_grade }}</strong>
                                         {% else %}
-                                            <span class="grade-pill grade-none">&mdash;</span>
+                                            <span class="text-muted">&mdash;</span>
                                         {% endif %}
                                     </td>
                                     <td class="text-center">
                                         {% if c.grade_source == 'SA' %}
                                             {% if c.pass_status == 'Lulus' %}
-                                                <span class="label label-success"><i class="fa fa-check-circle"></i> Lulus (Nilai SA)</span>
+                                                <span>Lulus (Nilai SA)</span>
                                             {% else %}
-                                                <span class="label label-danger"><i class="fa fa-times-circle"></i> Tidak Lulus (Nilai SA)</span>
+                                                <span>Tidak Lulus (Nilai SA)</span>
                                             {% endif %}
                                             {% if c.grade_notes %}
                                                 <div style="font-size:11px; color:#555; margin-top:4px; font-style:italic;">"{{ c.grade_notes }}"</div>
                                             {% endif %}
                                         {% elif c.grade_source == 'SA_PENDING' %}
-                                            <span class="label label-warning"><i class="fa fa-clock-o"></i> Menunggu Penilaian SA</span>
+                                            <span>Menunggu Penilaian SA</span>
                                             {% if c.final_grade %}
                                                 <div style="font-size:10.5px; color:#666; margin-top:3px;">Nilai sebelumnya: <b>{{ c.final_grade }}</b></div>
                                             {% endif %}
                                         {% elif c.grade_source == 'RIWAYAT' %}
-                                            {% if c.final_grade in ['A', 'A-', 'B+', 'B'] %}
-                                                <span class="label label-success">Lulus</span>
-                                            {% elif c.final_grade == 'B-' %}
-                                                <span class="label label-info">Lulus</span>
+                                            {% if c.final_grade in ['A', 'A-', 'B+', 'B', 'B-'] %}
+                                                <span>Lulus</span>
                                             {% elif c.final_grade in ['C+', 'C'] %}
-                                                <span class="label label-warning">Boleh Perbaikan</span>
+                                                <span>Boleh Perbaikan</span>
                                             {% else %}
-                                                <span class="label label-danger">Perlu Perbaikan</span>
+                                                <span>Perlu Perbaikan</span>
                                             {% endif %}
                                         {% else %}
                                             <span class="text-muted" style="font-size:11.5px;">Belum Diambil</span>

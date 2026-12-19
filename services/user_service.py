@@ -412,6 +412,26 @@ def get_student_grades_map(student_id: int) -> dict[str, dict]:
     return {row['course_code']: dict(row) for row in rows}
 
 
+def get_all_student_grades_grouped() -> dict[int, list]:
+    """Fetch all student grades in a single query, grouped by student_id."""
+    conn = get_db()
+    try:
+        rows = conn.execute(
+            '''
+            SELECT sg.*, c.name AS course_name, c.sks
+            FROM student_grades sg
+            LEFT JOIN courses c ON sg.course_code = c.code
+            ORDER BY sg.student_id ASC, sg.semester_taken ASC, sg.course_code ASC
+            '''
+        ).fetchall()
+        grouped: dict[int, list] = {}
+        for row in rows:
+            grouped.setdefault(row['student_id'], []).append(row)
+        return grouped
+    finally:
+        conn.close()
+
+
 def upsert_student_grade(
     student_id: int,
     course_code: str,

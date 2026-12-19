@@ -6,7 +6,12 @@ from config import Config
 from database import init_db
 from routes import register_blueprints
 from routes.decorators import ROLE_LABELS, get_logged_in_user, normalize_role
-from services import PARTNER_BANKS, get_config, sync_all_feature_schedules
+from services import (
+    PARTNER_BANKS,
+    get_all_configs,
+    get_student_krs_notice,
+    sync_all_feature_schedules,
+)
 
 PUBLIC_ENDPOINTS = {'auth.login', 'auth.logout', 'main.health', 'static'}
 
@@ -46,27 +51,34 @@ def create_app(config_overrides: dict | None = None) -> Flask:
     def inject_global_vars():
         user = get_logged_in_user()
         role = normalize_role(user['role']) if user else ''
+        student_krs_notice = (
+            get_student_krs_notice(user['id'])
+            if user and role == 'mahasiswa'
+            else None
+        )
+        cfg = get_all_configs()
         return {
             'current_user': user,
             'current_role': role,
             'current_role_label': ROLE_LABELS.get(role, role),
             'role_labels': ROLE_LABELS,
             'partner_banks': PARTNER_BANKS,
+            'student_krs_notice': student_krs_notice,
             'avatar_version': lambda av: format(zlib.adler32((av or '').encode('utf-8')), 'x'),
-            'active_semester': get_config('active_semester', 'Semester Antara 2026/2027'),
-            'reg_status': get_config('registration_status', 'Buka'),
-            'proposal_status': get_config('proposal_status', 'Buka'),
-            'payment_status': get_config('payment_status', 'Buka'),
-            'proposal_start': get_config('proposal_start', '2026-06-20'),
-            'proposal_end': get_config('proposal_end', '2026-06-30'),
-            'reg_start': get_config('registration_start', '2026-07-01'),
-            'reg_end': get_config('registration_end', '2026-07-25'),
-            'payment_start': get_config('payment_start', '2026-07-26'),
-            'payment_end': get_config('payment_end', '2026-08-05'),
-            'sks_rate': int(get_config('sks_rate', '220000') or 220000),
-            'sks_rate_kesehatan': int(get_config('sks_rate_kesehatan', '850000') or 850000),
-            'max_sks': int(get_config('max_sks', '9') or 9),
-            'min_quota': int(get_config('min_quota', '10') or 10),
+            'active_semester': cfg.get('active_semester', 'Semester Antara 2026/2027'),
+            'reg_status': cfg.get('registration_status', 'Buka'),
+            'proposal_status': cfg.get('proposal_status', 'Buka'),
+            'payment_status': cfg.get('payment_status', 'Buka'),
+            'proposal_start': cfg.get('proposal_start', '2026-06-20'),
+            'proposal_end': cfg.get('proposal_end', '2026-06-30'),
+            'reg_start': cfg.get('registration_start', '2026-07-01'),
+            'reg_end': cfg.get('registration_end', '2026-07-25'),
+            'payment_start': cfg.get('payment_start', '2026-07-26'),
+            'payment_end': cfg.get('payment_end', '2026-08-05'),
+            'sks_rate': int(cfg.get('sks_rate') or 220000),
+            'sks_rate_kesehatan': int(cfg.get('sks_rate_kesehatan') or 850000),
+            'max_sks': int(cfg.get('max_sks') or 9),
+            'min_quota': int(cfg.get('min_quota') or 10),
         }
 
     register_blueprints(flask_app)

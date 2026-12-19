@@ -10,29 +10,28 @@
 <div class="row">
     <div class="col-lg-12">
         <div class="col-padded">
-            <h4 class="page-header">
-                Pengelolaan Data Master Mahasiswa, Dosen PA, &amp; Riwayat Nilai
-            </h4>
-
-            <div style="margin-bottom: 15px;">
-                <button type="button" class="btn btn-primary" data-toggle="modal" data-target="#addStudentModal" style="font-weight:700;">
-                    <i class="fa fa-user-plus"></i> Tambah Data Mahasiswa
+            <div class="page-header clearfix" style="margin-top:0;">
+                <h4 style="margin:0; display:inline-block;">Master Mahasiswa</h4>
+                <button type="button" class="btn btn-primary btn-sm pull-right" data-toggle="modal" data-target="#addStudentModal" style="font-weight:700;">
+                    <i class="fa fa-user-plus"></i> Tambah Mahasiswa
                 </button>
             </div>
 
             <div class="table-responsive">
-                <table class="table table-bordered table-hover" style="font-size:12.5px; vertical-align:middle;">
-                    <thead>
+                <table class="table table-bordered table-hover" style="font-size:12px; vertical-align:middle;">
+                    <thead style="background:#ecf0f2; color:#000;">
                         <tr>
                             <th class="text-center" style="width:35px;">No</th>
                             <th class="text-center" style="width:50px;">Foto</th>
-                            <th style="width:105px;">NIM</th>
-                            <th>Nama Mahasiswa &amp; Email</th>
+                            <th style="width:100px;">NIM</th>
+                            <th>Nama</th>
+                            <th>Email</th>
                             <th>Program Studi</th>
-                            <th class="text-center" style="width:45px;">Sem</th>
+                            <th class="text-center" style="width:65px;">Semester</th>
                             <th class="text-center" style="width:55px;">IPK</th>
-                            <th>Status Sanksi &amp; DPA</th>
-                            <th class="text-center" style="width:170px;">Aksi</th>
+                            <th>Dosen Pembimbing Akademik</th>
+                            <th class="text-center" style="width:110px;">Status Sanksi</th>
+                            <th class="text-center" style="width:165px;">Aksi</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -44,42 +43,37 @@
                                 {% if s.avatar %}
                                     <img src="{{ url_for('profile.avatar_image', user_id=s.id, v=avatar_version(s.avatar)) }}" alt="Foto {{ s.name }}" style="width:28px; height:28px; border-radius:50%; object-fit:cover; border:1px solid #cbd5e1;">
                                 {% else %}
-                                    <span class="avatar-placeholder avatar-placeholder-xs" title="Foto profil kosong"><i class="fa fa-user"></i></span>
+                                    <span class="avatar-placeholder avatar-placeholder-xs"><i class="fa fa-user"></i></span>
                                 {% endif %}
                             </td>
                             <td><strong>{{ s.nim_nip }}</strong></td>
-                            <td>
-                                <b>{{ s.name }}</b><br>
-                                <small class="text-muted">{{ s.email or '-' }}</small>
-                            </td>
-                            <td>
-                                {{ s.prodi }}<br>
-                                <small class="text-muted">{{ s.rumpun_ilmu or 'Sarjana Reguler' }}</small>
-                            </td>
+                            <td><b>{{ s.name }}</b></td>
+                            <td>{{ s.email or '-' }}</td>
+                            <td>{{ s.prodi }}</td>
                             <td class="text-center">{{ s.semester }}</td>
                             <td class="text-center"><b>{{ "%.2f"|format(s.ipk or 0) }}</b></td>
-                            <td>
+                            <td>{{ s.dpa_name or '-' }}</td>
+                            <td class="text-center">
                                 {% if (s.status_sanksi or 'Aktif Bebas Sanksi') == 'Aktif Bebas Sanksi' %}
                                     <span class="label label-success" style="font-size:10px;">Bebas Sanksi</span>
                                 {% else %}
                                     <span class="label label-danger" style="font-size:10px;">{{ s.status_sanksi }}</span>
                                 {% endif %}
-                                <div style="font-size:11px; color:#555; margin-top:2px;">
-                                    DPA: {{ s.dpa_name or 'Belum Ditentukan' }}
-                                </div>
                             </td>
                             <td class="text-center">
-                                <button type="button" class="btn btn-xs btn-primary" data-toggle="modal" data-target="#editStudentModal{{ s.id }}">
-                                    <i class="fa fa-pencil"></i> Edit
-                                </button>
-                                <button type="button" class="btn btn-xs btn-info" data-toggle="modal" data-target="#gradesModal{{ s.id }}" title="Kelola Riwayat Nilai">
-                                    <i class="fa fa-graduation-cap"></i> Nilai ({{ s_grades|length }})
-                                </button>
-                                <form action="/master/mahasiswa/delete/{{ s.id }}" method="POST" style="display:inline-block;">
-                                    <button type="submit" class="btn btn-xs btn-danger" onclick="return confirm('Hapus data mahasiswa {{ s.name }}?')">
-                                        <i class="fa fa-trash"></i>
+                                <div style="display:inline-flex; gap:4px; align-items:center;">
+                                    <button type="button" class="btn btn-xs btn-primary" data-toggle="modal" data-target="#editStudentModal{{ s.id }}">
+                                        <i class="fa fa-pencil"></i> Edit
                                     </button>
-                                </form>
+                                    <button type="button" class="btn btn-xs btn-info" data-toggle="modal" data-target="#gradesModal{{ s.id }}">
+                                        <i class="fa fa-graduation-cap"></i> Nilai ({{ s_grades|length }})
+                                    </button>
+                                    <form action="/master/mahasiswa/delete/{{ s.id }}" method="POST" style="margin:0;">
+                                        <button type="submit" class="btn btn-xs btn-danger" onclick="return confirm('Hapus mahasiswa {{ s.name }}?')">
+                                            <i class="fa fa-trash"></i>
+                                        </button>
+                                    </form>
+                                </div>
 
                                 <!-- EDIT MODAL -->
                                 <div class="modal fade text-left" id="editStudentModal{{ s.id }}" tabindex="-1" role="dialog">
@@ -116,7 +110,7 @@
                                                         </div>
                                                         <div class="col-md-6">
                                                             <div class="form-group">
-                                                                <label>Dosen PA (DPA):</label>
+                                                                <label>Dosen Pembimbing Akademik:</label>
                                                                 <select name="dpa_id" class="form-control">
                                                                     {% for d in dpas %}
                                                                         <option value="{{ d.id }}" {% if s.dpa_id == d.id %}selected{% endif %}>{{ d.name }}</option>
@@ -283,7 +277,7 @@
                                     </div>
                                     <div class="col-md-6">
                                         <div class="form-group">
-                                            <label>Dosen PA (DPA):</label>
+                                            <label>Dosen Pembimbing Akademik:</label>
                                             <select name="dpa_id" class="form-control">
                                                 {% for d in dpas %}
                                                     <option value="{{ d.id }}">{{ d.name }}</option>

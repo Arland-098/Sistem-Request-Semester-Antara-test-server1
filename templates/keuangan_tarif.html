@@ -3,97 +3,88 @@
 
 {% block breadcrumb %}
 <li><a href="#">Bagian Keuangan</a></li>
-<li class="active">Pengaturan Tarif Biaya per SKS</li>
+<li class="active">Tarif Biaya per SKS</li>
 {% endblock %}
 
 {% block content %}
 <div class="row">
     <div class="col-lg-12">
         <div class="col-padded">
-            <h4 class="page-header">
-                Pengaturan Tarif Biaya Kuliah per SKS
-            </h4>
+            <h4 class="page-header">Pengaturan Tarif Biaya per SKS</h4>
 
-            <div class="row" style="margin-top:20px;">
-                <div class="col-md-6">
+            <div class="row" style="margin-top:15px;">
+                <div class="col-md-7">
                     <div class="panel panel-default" style="border-top:3px solid #343a40;">
                         <div class="panel-heading" style="font-weight:700;">
-                            <i class="fa fa-money"></i> Form Penetapan Tarif Biaya per SKS
+                            Daftar Tarif Rumpun Ilmu
                         </div>
                         <div class="panel-body">
                             <form action="/keuangan/tarif/update" method="POST">
                                 <div class="form-group">
-                                    <label>Tarif Sarjana Reguler Non-Kesehatan (FST, FIK, dll):</label>
+                                    <label>Sarjana Reguler Non-Kesehatan:</label>
                                     <div class="input-group">
                                         <span class="input-group-addon">Rp</span>
-                                        <input type="number" name="sks_rate" class="form-control input-lg" value="{{ sks_rate }}" required step="1000" min="0" style="font-weight:bold; color:#212529;">
+                                        <input type="number" name="sks_rate" class="form-control" value="{{ sks_rate }}" required step="1000" min="0" style="font-weight:bold;">
                                         <span class="input-group-addon">/ SKS</span>
                                     </div>
-                                    <span class="help-block text-muted" style="font-size:11.5px;">Standar SK Rektor: Rp220.000 / SKS.</span>
                                 </div>
 
                                 <div class="form-group">
-                                    <label>Tarif Rumpun Ilmu Kesehatan (Kedokteran / Ilmu Kesehatan):</label>
+                                    <label>Ilmu Kesehatan:</label>
                                     <div class="input-group">
                                         <span class="input-group-addon">Rp</span>
-                                        <input type="number" name="sks_rate_kesehatan" class="form-control input-lg" value="{{ sks_rate_kesehatan }}" required step="1000" min="0" style="font-weight:bold; color:#212529;">
+                                        <input type="number" name="sks_rate_kesehatan" class="form-control" value="{{ sks_rate_kesehatan }}" required step="1000" min="0" style="font-weight:bold;">
                                         <span class="input-group-addon">/ SKS</span>
                                     </div>
-                                    <span class="help-block text-muted" style="font-size:11.5px;">Standar SK Rektor: Rp850.000 / SKS.</span>
                                 </div>
 
+                                {% for item in custom_tariffs %}
                                 <div class="form-group">
-                                    <label>Dasar Ketetapan Hukum:</label>
-                                    <input type="text" class="form-control" value="Keputusan Rektor UIN Jakarta Nomor 686 Tahun 2025" readonly>
+                                    <label>{{ item.name }}:</label>
+                                    <div class="input-group">
+                                        <span class="input-group-addon">Rp</span>
+                                        <input type="number" name="custom_rate_{{ loop.index0 }}" class="form-control" value="{{ item.rate }}" required step="1000" min="0" style="font-weight:bold;">
+                                        <span class="input-group-addon">/ SKS</span>
+                                        <span class="input-group-btn">
+                                            <button type="submit" formaction="/keuangan/tarif/delete/{{ loop.index0 }}" formmethod="POST" class="btn btn-danger" onclick="return confirm('Hapus rumpun {{ item.name }}?')" title="Hapus">
+                                                <i class="fa fa-trash"></i>
+                                            </button>
+                                        </span>
+                                    </div>
                                 </div>
+                                {% endfor %}
 
                                 <button type="submit" class="btn btn-primary btn-block" style="font-weight:700;">
-                                    <i class="fa fa-save"></i> Perbarui Tarif SKS Kedua Rumpun
+                                    <i class="fa fa-save"></i> Simpan Tarif
                                 </button>
                             </form>
                         </div>
                     </div>
                 </div>
 
-                <div class="col-md-6">
-                    <div class="panel panel-default">
-                        <div class="panel-heading" style="font-weight:700; color:#212529;">
-                            <i class="fa fa-calculator"></i> Simulasi Perhitungan Tagihan VA
+                <div class="col-md-5">
+                    <div class="panel panel-default" style="border-top:3px solid #24292e;">
+                        <div class="panel-heading" style="font-weight:700;">
+                            <i class="fa fa-plus-circle"></i> Tambah Rumpun &amp; Biaya Lain
                         </div>
-                        <div class="panel-body" style="font-size:12px; line-height:1.6;">
-                            <table class="table table-bordered" style="font-size:12px; background:#f9f9f9;">
-                                <thead>
-                                    <tr>
-                                        <th>Beban Studi</th>
-                                        <th>Sarjana Reguler</th>
-                                        <th>Ilmu Kesehatan</th>
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    <tr>
-                                        <td>3 SKS</td>
-                                        <td><b>Rp{{ "{:,}".format(sks_rate * 3).replace(',', '.') }}</b></td>
-                                        <td><b>Rp{{ "{:,}".format(sks_rate_kesehatan * 3).replace(',', '.') }}</b></td>
-                                    </tr>
-                                    <tr>
-                                        <td>6 SKS</td>
-                                        <td><b>Rp{{ "{:,}".format(sks_rate * 6).replace(',', '.') }}</b></td>
-                                        <td><b>Rp{{ "{:,}".format(sks_rate_kesehatan * 6).replace(',', '.') }}</b></td>
-                                    </tr>
-                                    <tr>
-                                        <td>9 SKS (Maks)</td>
-                                        <td><b>Rp{{ "{:,}".format(sks_rate * 9).replace(',', '.') }}</b></td>
-                                        <td><b>Rp{{ "{:,}".format(sks_rate_kesehatan * 9).replace(',', '.') }}</b></td>
-                                    </tr>
-                                </tbody>
-                            </table>
-
-                            <p style="margin-top:12px;"><b>Kanal Bank Mitra Resmi:</b></p>
-                            <ul style="margin-bottom:0;">
-                                {% for bank in partner_banks %}
-                                    <li>{{ bank }}</li>
-                                {% endfor %}
-                            </ul>
+                        <div class="panel-body">
+                            <form action="/keuangan/tarif/add" method="POST">
+                                <div class="form-group">
+                                    <label>Nama Rumpun / Kategori:</label>
+                                    <input type="text" name="rumpun_name" class="form-control" required placeholder="Contoh: Pascasarjana (S2)">
+                                </div>
+                                <div class="form-group">
+                                    <label>Biaya per SKS:</label>
+                                    <div class="input-group">
+                                        <span class="input-group-addon">Rp</span>
+                                        <input type="number" name="rumpun_rate" class="form-control" required step="1000" min="0" placeholder="500000">
+                                        <span class="input-group-addon">/ SKS</span>
+                                    </div>
+                                </div>
+                                <button type="submit" class="btn btn-primary btn-block" style="font-weight:700;">
+                                    <i class="fa fa-plus"></i> Tambah Rumpun
+                                </button>
+                            </form>
                         </div>
                     </div>
                 </div>

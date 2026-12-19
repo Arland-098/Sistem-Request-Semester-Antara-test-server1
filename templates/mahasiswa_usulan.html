@@ -12,26 +12,12 @@
         <div class="col-padded">
             <h4 class="page-header clearfix">
                 Usulan Pembukaan Mata Kuliah Baru &amp; Lintas Program Studi
-                <span class="pull-right label {% if proposal_open %}label-success{% else %}label-danger{% endif %}" style="font-size:12px;">
-                    {% if proposal_state.mode == 'auto' and proposal_state.auto_open_at and proposal_state.auto_close_at %}
-                        Periode Usulan: {{ proposal_state.auto_open_at.replace('T', ' ') }} s.d. {{ proposal_state.auto_close_at.replace('T', ' ') }} WIB
-                    {% else %}
-                        Status Usulan MK: {{ proposal_state.status }}
-                    {% endif %}
-                </span>
             </h4>
 
             {% if not proposal_open %}
-            <div id="closedProposalWarningBox" class="alert alert-warning" role="alert" style="font-size:13px; border-left:4px solid #d97706;">
-                <strong><i class="fa fa-exclamation-triangle"></i> PERINGATAN:</strong>
-                {% if proposal_state.reason == 'not_started' %}
-                    Fitur <b>Usulan Mata Kuliah Baru</b> belum dibuka.
-                    Jadwal buka: <b>{{ proposal_state.auto_open_at.replace('T', ' ') }} WIB</b> s.d. <b>{{ proposal_state.auto_close_at.replace('T', ' ') }} WIB</b>.
-                {% elif proposal_state.reason == 'ended' %}
-                    Periode <b>Usulan Mata Kuliah Baru</b> telah berakhir pada <b>{{ proposal_state.auto_close_at.replace('T', ' ') }} WIB</b>.
-                {% else %}
-                    Fitur <b>Usulan Mata Kuliah Baru</b> saat ini sedang ditutup oleh Program Studi.
-                {% endif %}
+            <div id="closedProposalWarningBox" class="alert alert-danger" role="alert" style="font-size:13px; border-left:4px solid #dc2626;">
+                <strong><i class="fa fa-lock"></i> PERINGATAN:</strong>
+                Periode Usulan Mata Kuliah saat ini ditutup oleh Program Studi. Anda tidak dapat mengisi atau mengirim usulan.
             </div>
             {% endif %}
 
@@ -45,9 +31,9 @@
                             {% if not proposal_open %}
                             <div class="text-center text-muted" style="padding:28px 14px;">
                                 <i class="fa fa-lock fa-3x" style="color:#94a3b8;"></i>
-                                <h5 style="font-weight:700; color:#334155; margin-top:12px;">Formulir Usulan MK Sedang Ditutup</h5>
+                                <h5 style="font-weight:700; color:#334155; margin-top:12px;">Formulir Usulan Mata Kuliah Sedang Ditutup</h5>
                                 <p style="font-size:12.5px; margin-bottom:0;">
-                                    Pengajuan usulan mata kuliah baru hanya dapat dilakukan selama <b>Periode Usulan MK Baru</b> dibuka oleh Program Studi.
+                                    Pengajuan usulan mata kuliah baru hanya dapat dilakukan selama <b>Periode Usulan Mata Kuliah Baru</b> dibuka oleh Program Studi.
                                 </p>
                             </div>
                             {% else %}
@@ -55,8 +41,8 @@
                                 <div class="form-group">
                                     <label>Jenis Pengusulan:</label>
                                     <select name="is_cross_prodi" id="isCrossProdiSelect" class="form-control" onchange="toggleCrossProdiFields()">
-                                        <option value="0">Usulan MK di Program Studi Asal ({{ student.prodi }})</option>
-                                        <option value="1">Usulan Mata Kuliah Lintas Program Studi (Mitra UIN)</option>
+                                        <option value="0">Usulan Mata Kuliah Program Studi Asal</option>
+                                        <option value="1">Usulan Mata Kuliah Program Studi Mitra</option>
                                     </select>
                                 </div>
 
@@ -65,7 +51,7 @@
                                     <select name="target_prodi_code" class="form-control">
                                         {% for p in programs %}
                                             {% if p.code != student.prodi_code %}
-                                                <option value="{{ p.code }}">{{ p.code }} - {{ p.name }} ({{ p.faculty }})</option>
+                                                <option value="{{ p.code }}">{{ p.name }}</option>
                                             {% endif %}
                                         {% endfor %}
                                     </select>
@@ -74,7 +60,7 @@
                                 <div class="row">
                                     <div class="col-md-5">
                                         <div class="form-group">
-                                            <label>Kode MK Usulan:</label>
+                                            <label>Kode Mata Kuliah Usulan:</label>
                                             <input type="text" name="course_code" class="form-control" required placeholder="Contoh: FST6091999" style="text-transform:uppercase;">
                                         </div>
                                     </div>
@@ -98,26 +84,23 @@
                                 </div>
 
                                 <div id="crossProdiFields" style="display:none; background:#f8fafc; border:1px solid #dce1e7; border-radius:4px; padding:12px; margin-bottom:12px;">
-                                    <div style="font-weight:700; font-size:12px; margin-bottom:8px; color:#24292e;">
-                                        <i class="fa fa-exchange"></i> Data Penyetaraan Kurikulum (Ekuivalensi Lintas Prodi):
-                                    </div>
                                     <div class="row">
                                         <div class="col-md-5">
                                             <div class="form-group">
-                                                <label style="font-size:12px;">Kode MK Asal (Prodi Sendiri):</label>
+                                                <label style="font-size:12px;">Kode Mata Kuliah Asal:</label>
                                                 <input type="text" name="origin_course_code" class="form-control input-sm" placeholder="Contoh: FST6091907">
                                             </div>
                                         </div>
                                         <div class="col-md-7">
                                             <div class="form-group">
-                                                <label style="font-size:12px;">Nama MK Asal:</label>
+                                                <label style="font-size:12px;">Nama Mata Kuliah Asal:</label>
                                                 <input type="text" name="origin_course_name" class="form-control input-sm" placeholder="Infrastruktur TI">
                                             </div>
                                         </div>
                                     </div>
                                     <div class="form-group" style="margin-bottom:0;">
-                                        <label style="font-size:12px;">Ringkasan Silabus / Capaian Pembelajaran (untuk verifikasi ekuivalensi):</label>
-                                        <textarea name="syllabus_summary" class="form-control input-sm" rows="3" placeholder="Uraikan topik utama/RPS mata kuliah asal yang setara..."></textarea>
+                                        <label style="font-size:12px;">Ringkasan Silabus:</label>
+                                        <textarea name="syllabus_summary" class="form-control input-sm" rows="2" placeholder="Topik utama mata kuliah asal..."></textarea>
                                     </div>
                                 </div>
 
@@ -200,30 +183,28 @@
                         <i class="fa fa-exchange"></i> Daftar Kesetaraan Kurikulum Lintas Prodi
                     </h5>
                     <div class="table-responsive">
-                        <table class="table table-bordered table-condensed" style="font-size:12px;">
+                        <table class="table table-bordered table-striped table-hover" style="font-size:12px; vertical-align:middle;">
                             <thead style="background:#ecf0f2; color:#000;">
                                 <tr>
-                                    <th>MK Asal</th>
-                                    <th>MK Ekuivalen Tujuan</th>
-                                    <th class="text-center">SKS</th>
-                                    <th class="text-center">Status</th>
+                                    <th>Kode Mata Kuliah Asal</th>
+                                    <th>Nama Mata Kuliah Asal</th>
+                                    <th>Prodi Mata Kuliah Asal</th>
+                                    <th>Kode Mata Kuliah Ekuivalen</th>
+                                    <th>Nama Mata Kuliah Ekuivalen</th>
+                                    <th>Program Studi Mata Kuliah Ekuivalen</th>
+                                    <th class="text-center" style="width:55px;">SKS</th>
                                 </tr>
                             </thead>
                             <tbody>
                                 {% for eq in equivalences %}
                                 <tr>
-                                    <td>
-                                        <b>{{ eq.kode_mk_asal }}</b> &mdash; {{ eq.nama_mk_asal }}<br>
-                                        <small class="text-muted">{{ eq.prodi_asal_name or eq.prodi_asal_code }}</small>
-                                    </td>
-                                    <td>
-                                        <b>{{ eq.kode_mk_tujuan }}</b> &mdash; {{ eq.nama_mk_tujuan }}<br>
-                                        <small class="text-muted">{{ eq.prodi_tujuan_name or eq.prodi_tujuan_code }}</small>
-                                    </td>
-                                    <td class="text-center">{{ eq.sks }}</td>
-                                    <td class="text-center">
-                                        <span class="label {% if eq.status_ekuivalen == 'Valid' %}label-success{% else %}label-danger{% endif %}">{{ eq.status_ekuivalen }}</span>
-                                    </td>
+                                    <td><code>{{ eq.kode_mk_asal }}</code></td>
+                                    <td><b>{{ eq.nama_mk_asal }}</b></td>
+                                    <td>{{ eq.prodi_asal_name or eq.prodi_asal_code }}</td>
+                                    <td><code>{{ eq.kode_mk_tujuan }}</code></td>
+                                    <td><b>{{ eq.nama_mk_tujuan }}</b></td>
+                                    <td>{{ eq.prodi_tujuan_name or eq.prodi_tujuan_code }}</td>
+                                    <td class="text-center"><b>{{ eq.sks }}</b></td>
                                 </tr>
                                 {% endfor %}
                             </tbody>

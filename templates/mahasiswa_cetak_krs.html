@@ -2,7 +2,7 @@
 <html lang="id">
 <head>
     <meta charset="UTF-8">
-    <title>KARTU RENCANA STUDI SAH - {{ student.nim_nip }} - {{ student.name }}</title>
+    <title>KARTU RENCANA STUDI - {{ student.nim_nip }} - {{ student.name }}</title>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/4.7.0/css/font-awesome.min.css">
     <link href="{{ url_for('static', filename='css/bootstrap.min.css') }}" rel="stylesheet" type="text/css">
     <style>
@@ -89,17 +89,44 @@
             padding: 10px;
             font-size: 13px;
         }
+        .dummy-watermark {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%) rotate(-32deg);
+            font-size: 110px;
+            font-weight: 900;
+            letter-spacing: 16px;
+            color: rgba(0, 0, 0, 0.12);
+            pointer-events: none;
+            user-select: none;
+            z-index: 9999;
+        }
+        @page {
+            size: A4 portrait;
+            margin: 15mm;
+        }
         @media print {
             .no-print { display: none !important; }
             body { margin: 0; }
+            .dummy-watermark {
+                -webkit-print-color-adjust: exact;
+                print-color-adjust: exact;
+            }
+        }
+        .krs-sheet {
+            max-width: 794px;
+            margin: 0 auto;
         }
     </style>
 </head>
 <body>
 
+<div class="dummy-watermark">DUMMY</div>
+
 <div class="no-print" style="background:#1a1a1a; color:white; padding:12px 20px; margin:-20px -20px 25px -20px; display:flex; justify-content:space-between; align-items:center;">
     <div>
-        <strong><i class="fa fa-print"></i> Mode Cetak Dokumen Sah Resmi</strong> &mdash; Status: Lunas &amp; Disetujui DPA
+        <strong><i class="fa fa-print"></i> Mode Cetak Kartu Rencana Studi</strong> &mdash; Status: Lunas &amp; Disetujui DPA
     </div>
     <div>
         <button onclick="window.print()" class="btn btn-warning" style="font-weight:bold; color:#000;">
@@ -111,7 +138,7 @@
     </div>
 </div>
 
-<div class="container-fluid">
+<div class="container-fluid krs-sheet">
     <div class="header-kop">
         <img src="{{ url_for('static', filename='img/logo_client.png') }}" alt="Logo UIN">
         <h2>KEMENTERIAN AGAMA REPUBLIK INDONESIA</h2>
@@ -121,8 +148,8 @@
     </div>
 
     <div class="doc-title">
-        <h4>KARTU RENCANA STUDI (KRS) SAH &mdash; SEMESTER ANTARA</h4>
-        <div style="font-size:12px;">{{ active_semester }} Berdasarkan SK Rektor No. 686 Tahun 2025</div>
+        <h4>KARTU RENCANA STUDI (KRS) &mdash; SEMESTER ANTARA</h4>
+        <div style="font-size:12px;">{{ active_semester }}</div>
     </div>
 
     <table class="table-meta" style="width:100%; margin-bottom:15px;">
@@ -143,12 +170,12 @@
             <td>Semester {{ student.semester }} / {{ "%.2f"|format(student.ipk or 0) }}</td>
         </tr>
         <tr>
-            <td><b>Dosen Pembimbing (DPA)</b></td>
+            <td><b>Dosen Pembimbing Akademik</b></td>
             <td>:</td>
             <td>{{ student.dpa_name or 'Anif Hanifa Setianingrum, M.Si.' }}</td>
             <td><b>Status Administrasi</b></td>
             <td>:</td>
-            <td><span class="label label-success" style="font-size:11px;">LUNAS ({{ invoice.bank_name if invoice else '' }} VA: {{ invoice.va_number if invoice else '-' }})</span></td>
+            <td><b>LUNAS</b></td>
         </tr>
     </table>
 
@@ -181,54 +208,29 @@
             <tr style="font-weight:bold; background:#fafafa;">
                 <td colspan="3" class="text-right">TOTAL BEBAN STUDI:</td>
                 <td class="text-center">{{ app.total_sks }} SKS</td>
-                <td colspan="3" style="font-size:11px; font-weight:normal; font-style:italic;">
-                    * Maksimal 9 SKS sesuai Keputusan Rektor Nomor 686 Tahun 2025
-                </td>
+                <td colspan="3"></td>
             </tr>
         </tfoot>
     </table>
 
     <table class="sign-table" style="width:100%; margin-top:25px;">
         <tr>
-            <td style="width:33%;">
+            <td style="width:50%;">
                 Mengetahui,<br>
-                Dosen Pembimbing Akademik (DPA)<br>
-                <div style="height:65px; margin-top:10px;">
-                    <span class="stamp-box">
-                        <i class="fa fa-check-circle"></i> VERIFIED BY DPA<br>
-                        <small>{{ (app.verified_at ~ '')[:10] if app.verified_at else '2026-07-10' }}</small>
-                    </span>
-                </div>
+                Dosen Pembimbing Akademik<br>
+                <div style="height:55px;"></div>
                 <u><b>{{ student.dpa_name or 'Anif Hanifa Setianingrum, M.Si.' }}</b></u><br>
                 NIP. {{ student.dpa_nip or '197904102006042001' }}
             </td>
-            <td style="width:34%;">
+            <td style="width:50%;">
                 Ciputat, {{ (app.submitted_at ~ '')[:10] if app.submitted_at else '-' }}<br>
                 Mahasiswa Yang Bersangkutan<br>
-                <div style="height:65px; margin-top:10px;">
-                    <img src="https://api.qrserver.com/v1/create-qr-code/?size=65x65&data=VALID-KRS-{{ student.nim_nip }}-{{ app.id }}" alt="QR Code" width="65" height="65">
-                </div>
+                <div style="height:55px;"></div>
                 <u><b>{{ student.name }}</b></u><br>
                 NIM. {{ student.nim_nip }}
             </td>
-            <td style="width:33%;">
-                Mengesahkan,<br>
-                Ketua Program Studi {{ student.prodi }}<br>
-                <div style="height:65px; margin-top:10px;">
-                    <span class="stamp-box" style="border-color:#333333;">
-                        <i class="fa fa-university"></i> UIN SYARIF HIDAYATULLAH<br>
-                        <small>AKADEMIK VALIDATED</small>
-                    </span>
-                </div>
-                <u><b>Dr. Dewi Khairani, M.Sc.</b></u><br>
-                NIP. 197805122005012001
-            </td>
         </tr>
     </table>
-
-    <div style="margin-top:20px; font-size:10px; color:#666; border-top:1px dashed #bbb; padding-top:6px;">
-        <i>Catatan: Dokumen ini diterbitkan secara sah dan otomatis melalui Sistem Informasi Akademik Terintegrasi (Portal Akademik e-Semesta) UIN Syarif Hidayatullah Jakarta.</i>
-    </div>
 </div>
 
 </body>

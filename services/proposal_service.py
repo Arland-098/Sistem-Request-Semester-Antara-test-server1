@@ -1,6 +1,14 @@
 from database import DB_INTEGRITY_ERRORS, get_db
 
 
+def _next_code_seq(conn, table_name: str) -> int:
+    """Return next monotonic sequence number based on MAX(id) + 1 to avoid collisions after deletions."""
+    if table_name not in ('course_equivalences', 'course_proposals'):
+        raise ValueError(f"Unsupported table: {table_name}")
+    row = conn.execute(f"SELECT COALESCE(MAX(id), 0) + 1 AS next_seq FROM {table_name}").fetchone()
+    return int(row['next_seq']) if row else 1
+
+
 def get_programs(active_only: bool = False):
     conn = get_db()
     try:
@@ -183,8 +191,8 @@ def add_equivalence(
 
     conn = get_db()
     try:
-        cnt = conn.execute("SELECT COUNT(*) AS cnt FROM course_equivalences").fetchone()['cnt']
-        eq_code = f"EKV-{prodi_asal_code}-{prodi_tujuan_code}-{cnt + 1:02d}"
+        seq = _next_code_seq(conn, 'course_equivalences')
+        eq_code = f"EKV-{prodi_asal_code}-{prodi_tujuan_code}-{seq:02d}"
         conn.execute(
             '''
             INSERT INTO course_equivalences (
@@ -293,8 +301,8 @@ def submit_course_proposal(
 
     conn = get_db()
     try:
-        cnt = conn.execute("SELECT COUNT(*) AS cnt FROM course_proposals").fetchone()['cnt']
-        proposal_code = f"USL-2026-{cnt + 1:04d}"
+        seq = _next_code_seq(conn, 'course_proposals')
+        proposal_code = f"USL-2026-{seq:04d}"
 
         conn.execute(
             '''
@@ -446,7 +454,7 @@ def review_course_proposal(
                     (prop['origin_course_code'], prop['course_code']),
                 ).fetchone()
                 if not eq_exists:
-                    cnt = conn.execute("SELECT COUNT(*) AS cnt FROM course_equivalences").fetchone()['cnt']
+                    seq = _next_code_seq(conn, 'course_equivalences')
                     conn.execute(
                         '''
                         INSERT INTO course_equivalences (
@@ -456,7 +464,7 @@ def review_course_proposal(
                         VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'Valid')
                         ''',
                         (
-                            f"EKV-{origin_prodi}-{prop['target_prodi_code']}-{cnt + 1:02d}",
+                            f"EKV-{origin_prodi}-{prop['target_prodi_code']}-{seq:02d}",
                             prop['origin_course_code'],
                             prop['origin_course_name'] or prop['course_name'],
                             origin_prodi,

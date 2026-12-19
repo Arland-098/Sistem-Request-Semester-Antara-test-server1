@@ -15,7 +15,7 @@ from services import (
 admin_bp = Blueprint('admin', __name__, url_prefix='/admin')
 
 
-ADMIN_CREATABLE_ROLES = ('keuangan', 'superadmin')
+ADMIN_CREATABLE_ROLES = VALID_ROLES
 ADMIN_ROLE_UNITS = {
     'keuangan': 'Biro Perencanaan & Keuangan',
     'superadmin': 'Universitas',
@@ -44,27 +44,34 @@ def users_list():
 @roles_required('superadmin')
 def users_add():
     role = (request.form.get('role') or '').strip()
-    if role not in ADMIN_CREATABLE_ROLES:
-        flash(
-            "Penambahan akun di Manajemen Pengguna hanya untuk Bagian Keuangan dan Super Admin. "
-            "Gunakan Master Mahasiswa atau Master Dosen untuk peran akademik.",
-            "danger",
-        )
+    if role not in VALID_ROLES:
+        flash("Peran pengguna tidak valid.", "danger")
         return redirect(url_for('admin.users_list'))
 
     login_id = (request.form.get('nim_nip') or '').strip()
+    prodi_code = (request.form.get('prodi_code') or '60').strip()
+    unit_name = ADMIN_ROLE_UNITS.get(role) or (request.form.get('prodi') or '').strip()
+
+    if role not in ADMIN_ROLE_UNITS:
+        programs = get_programs(active_only=False)
+        matched = next((p for p in programs if p['code'] == prodi_code), None)
+        if matched:
+            unit_name = matched['name']
+        elif not unit_name:
+            unit_name = 'Teknik Informatika'
+
     success, message = create_user(
         username=login_id,
         password=request.form.get('password', ''),
         name=request.form.get('name', ''),
         nim_nip=login_id,
         role=role,
-        prodi=ADMIN_ROLE_UNITS[role],
+        prodi=unit_name,
         email=request.form.get('email', ''),
         ipk=0.0,
-        semester=0,
+        semester=4 if role == 'mahasiswa' else 0,
         dpa_id=None,
-        prodi_code=None,
+        prodi_code=None if role in ADMIN_ROLE_UNITS else prodi_code,
         status_sanksi='Aktif Bebas Sanksi',
     )
     flash(message, 'success' if success else 'danger')

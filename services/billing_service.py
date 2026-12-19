@@ -1,7 +1,9 @@
 import datetime
+import json
 import random
 
 from database import get_db
+from services.config_service import now_wib
 
 PARTNER_BANKS = ('Bank Mandiri', 'BNI', 'BRI', 'BTN', 'BSI')
 OPEN_CLASS_STATUSES = ('Dibuka', 'Dispensasi Buka')
@@ -37,23 +39,35 @@ def _get_student_rate_in_tx(conn, student_id: int, cfg: dict[str, str]) -> int:
         (student_id,),
     ).fetchone()
     rumpun = row['rumpun_ilmu'] if row else 'Sarjana Reguler'
+    try:
+        custom_list = json.loads(cfg.get('custom_rumpun_tariffs') or '[]')
+        for item in custom_list:
+            if (item.get('name') or '').strip().lower() == rumpun.strip().lower():
+                return int(item.get('rate', 0))
+    except (TypeError, ValueError):
+        pass
     if rumpun == 'Ilmu Kesehatan':
         return int(cfg.get('sks_rate_kesehatan', '850000') or 850000)
     return int(cfg.get('sks_rate', '220000') or 220000)
 
 
+def get_student_sks_rate(student_id: int) -> int:
+    """Return effective SKS tariff (IDR) for a student, including custom rumpun tariffs."""
+    conn = get_db()
+    try:
+        cfg = _get_config_map(conn)
+        return _get_student_rate_in_tx(conn, student_id, cfg)
+    finally:
+        conn.close()
+
+
 def issue_invoice_if_eligible_in_tx(conn, application_id: int) -> tuple[bool, str]:
     """
-    BR-08 & BR-07:
-    Terbitkan / perbarui tagihan VA HANYA JIKA:
+    Terbitkan / perbarui tagihan VA jika:
     1. KRS sudah 'Disetujui DPA'
-    2. Periode pendaftaran sudah ditutup ('Tutup')
-    3. Seluruh mata kuliah aktif pada KRS tidak lagi menunggu evaluasi Prodi
-       (sudah final: 'Dibuka' atau 'Dispensasi Buka').
+    2. Seluruh mata kuliah aktif pada KRS sudah berstatus final ('Dibuka' atau 'Dispensasi Buka').
     """
     cfg = _get_config_map(conn)
-    if cfg.get('registration_status', 'Buka') != 'Tutup':
-        return False, "Menunggu penutupan periode pendaftaran."
 
     app_row = conn.execute(
         "SELECT * FROM krs_applications WHERE id = ?",
@@ -187,6 +201,13 @@ def get_all_invoices():
                    u.name AS student_name,
                    u.nim_nip,
                    u.prodi,
+                   COALESCE(p.faculty, '-') AS faculty,
+                   CASE
+                       WHEN COALESCE(p.name, u.prodi) LIKE '%(S2)%' THEN 'S2'
+                       WHEN COALESCE(p.name, u.prodi) LIKE '%(S3)%' THEN 'S3'
+                       WHEN COALESCE(p.name, u.prodi) LIKE '%(D3)%' THEN 'D3'
+                       ELSE 'S1'
+                   END AS jenjang,
                    COALESCE(p.rumpun_ilmu, 'Sarjana Reguler') AS rumpun_ilmu,
                    ka.total_sks,
                    ka.semester_period,
@@ -294,7 +315,7 @@ def process_expired_invoices() -> tuple[int, str]:
     """Tandai Expired tagihan Belum Lunas yang telah melewati batas waktu pembayaran."""
     conn = get_db()
     try:
-        now = datetime.datetime.now()
+        now = now_wib()
         pending = conn.execute(
             "SELECT * FROM invoices WHERE status = 'Belum Lunas'"
         ).fetchall()

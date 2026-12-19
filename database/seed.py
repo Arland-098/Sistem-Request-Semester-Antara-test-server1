@@ -359,6 +359,9 @@ def _seed_announcements_and_proposals(conn) -> None:
         equivalences = [
             ('EKV-TI-SI-01', 'FST6091103', 'Sistem Basis Data', '60', 'SIS6091103', 'Basis Data Enterprise (Lintas Prodi)', '55', 3, 'Valid'),
             ('EKV-TI-SI-02', 'FST6091108', 'Rekayasa Perangkat Lunak', '60', 'SIS6091108', 'Rekayasa Sistem Informasi (Lintas Prodi)', '55', 3, 'Valid'),
+            ('EKV-TI-SI-03', 'FST6091105', 'Jaringan Komputer', '60', 'SIS6091105', 'Infrastruktur & Jaringan Enterprise', '55', 3, 'Valid'),
+            ('EKV-TI-SI-04', 'FST6091106', 'Sistem Operasi', '60', 'SIS6091106', 'Arsitektur & Sistem Operasi', '55', 3, 'Valid'),
+            ('EKV-TI-SI-05', 'FST6091202', 'Manajemen Proyek TI', '60', 'SIS6091202', 'Manajemen Proyek Sistem Informasi', '55', 3, 'Valid'),
         ]
         conn.executemany(
             '''

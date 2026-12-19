@@ -273,7 +273,7 @@ def submit_student_krs(
         conn.execute("COMMIT")
         in_tx = False
         return True, (
-            "Kartu Rencana Studi (KRS) berhasil dikirim dan menunggu verifikasi Dosen Pembimbing Akademik (DPA)."
+            "Kartu Rencana Studi (KRS) berhasil dikirim dan menunggu verifikasi Dosen Pembimbing Akademik."
         )
     except Exception as exc:
         if in_tx:
@@ -377,6 +377,31 @@ def get_student_application(student_id: int):
         conn.close()
 
 
+def get_student_krs_notice(student_id: int) -> dict | None:
+    """Return lightweight status summary for the student's current active-semester KRS application."""
+    active_semester = get_config('active_semester', 'Semester Antara 2026/2027')
+    conn = get_db()
+    try:
+        row = conn.execute(
+            '''
+            SELECT ka.id, ka.status, ka.status_final, inv.id AS invoice_id
+            FROM krs_applications ka
+            LEFT JOIN invoices inv ON ka.id = inv.application_id
+            WHERE ka.student_id = ? AND ka.semester_period = ?
+            ''',
+            (student_id, active_semester),
+        ).fetchone()
+        if not row:
+            return None
+        return {
+            'status': row['status'],
+            'status_final': row['status_final'],
+            'has_invoice': bool(row['invoice_id']),
+        }
+    finally:
+        conn.close()
+
+
 def get_dpa_applications(dpa_id: int | None = None):
     """UC-DPA-02 & FR-08: Return KRS applications of mentees assigned to this DPA (or all for Super Admin)."""
     active_semester = get_config('active_semester', 'Semester Antara 2026/2027')
@@ -419,7 +444,7 @@ def get_dpa_applications(dpa_id: int | None = None):
             items = conn.execute(
                 '''
                 SELECT ki.id, ki.status, ki.jenis_pengambilan, ki.nilai_lama,
-                       c.code, c.name, c.sks, c.schedule_day, c.schedule_time, c.status AS course_status
+                       c.code, c.name, c.sks, c.schedule_day, c.schedule_time, c.room, c.status AS course_status
                 FROM krs_items ki
                 JOIN courses c ON ki.course_id = c.id
                 WHERE ki.application_id = ?
@@ -463,7 +488,7 @@ def approve_student_krs(
         if not allow_any and dpa_id is not None and app_row['dpa_id'] != dpa_id:
             return False, "Akses ditolak: Mahasiswa tersebut bukan mahasiswa bimbingan akademik Anda."
 
-        clean_notes = (notes or '').strip() or 'Disetujui oleh Dosen Pembimbing Akademik (DPA).'
+        clean_notes = (notes or '').strip() or 'Disetujui oleh Dosen Pembimbing Akademik.'
         conn.execute(
             '''
             UPDATE krs_applications
@@ -481,12 +506,10 @@ def approve_student_krs(
         conn.commit()
         if va_issued:
             return True, (
-                f"Pengajuan KRS #{application_id} ({app_row['student_name']}) berhasil DISETUJUI DPA "
-                "dan tagihan Virtual Account telah diterbitkan."
+                f"KRS #{application_id} ({app_row['student_name']}) disetujui. Tagihan VA telah diterbitkan."
             )
         return True, (
-            f"Pengajuan KRS #{application_id} ({app_row['student_name']}) berhasil DISETUJUI DPA. "
-            "Tagihan VA akan terbit otomatis setelah pendaftaran ditutup dan kelas resmi dibuka Prodi."
+            f"KRS #{application_id} ({app_row['student_name']}) disetujui. Tagihan VA terbit setelah kelas dibuka Prodi."
         )
     finally:
         conn.close()
@@ -613,7 +636,6 @@ def submit_course_grade(
     lecturer_id: int | None,
     allow_any: bool = False,
     numeric_score_raw: str | float | None = None,
-    decision: str = 'auto',
     grade_notes: str = '',
 ) -> tuple[bool, str]:
     """
@@ -622,7 +644,6 @@ def submit_course_grade(
     - Status kelulusan selalu ditentukan otomatis dari nilai angka (tanpa override manual).
     - Menyinkronkan nilai ke tabel student_grades bila nilai baru lebih baik / belum tercatat.
     """
-    del decision  # Keputusan kelulusan selalu otomatis dari nilai angka
     clean_notes = (grade_notes or '').strip()
 
     raw_text = '' if numeric_score_raw is None else str(numeric_score_raw).strip()

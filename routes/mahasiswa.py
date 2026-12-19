@@ -17,6 +17,7 @@ from services import (
     get_student_grades,
     get_student_grades_map,
     get_student_proposals,
+    get_student_sks_rate,
     get_user_by_id,
     get_user_by_username,
     submit_course_proposal,
@@ -242,10 +243,7 @@ def tagihan():
     student = get_user_by_id(student_id)
     app_data, krs_items, invoice = get_student_application(student_id)
     rumpun = (student['rumpun_ilmu'] if student else 'Sarjana Reguler') or 'Sarjana Reguler'
-    if rumpun == 'Ilmu Kesehatan':
-        student_rate = int(get_config('sks_rate_kesehatan', '850000') or 850000)
-    else:
-        student_rate = int(get_config('sks_rate', '220000') or 220000)
+    student_rate = get_student_sks_rate(student_id)
 
     payment_state = get_feature_window_state('payment')
     payment_open = (payment_state['status'] == 'Buka') or not _is_student_user()
@@ -273,7 +271,7 @@ def cetak_krs():
 
     if not app_data or app_data['status'] != 'Lunas':
         flash(
-            "Pencetakan Kartu Rencana Studi Sah hanya dapat dilakukan setelah status pembayaran lunas.",
+            "Pencetakan Kartu Rencana Studi hanya dapat dilakukan setelah status pembayaran lunas.",
             "warning",
         )
         return redirect(url_for('mahasiswa.tagihan'))

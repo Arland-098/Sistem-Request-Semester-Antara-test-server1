@@ -17,12 +17,12 @@
                         <option value="ALL" {% if selected_prodi == 'ALL' %}selected{% endif %}>SEMUA PROGRAM STUDI (TERMASUK LINTAS PRODI)</option>
                         {% if programs %}
                             {% for p in programs %}
-                                <option value="{{ p.code }}" {% if selected_prodi == p.code %}selected{% endif %}>{{ p.code }} - {{ p.name|upper }}</option>
+                                <option value="{{ p.code }}" {% if selected_prodi == p.code %}selected{% endif %}>{{ p.name|upper }}</option>
                             {% endfor %}
                         {% else %}
-                            <option value="60" {% if selected_prodi == '60' %}selected{% endif %}>S1 - TEKNIK INFORMATIKA</option>
-                            <option value="55" {% if selected_prodi == '55' %}selected{% endif %}>S1 - SISTEM INFORMASI</option>
-                            <option value="70" {% if selected_prodi == '70' %}selected{% endif %}>S1 - PENDIDIKAN DOKTER</option>
+                            <option value="60" {% if selected_prodi == '60' %}selected{% endif %}>TEKNIK INFORMATIKA</option>
+                            <option value="55" {% if selected_prodi == '55' %}selected{% endif %}>SISTEM INFORMASI</option>
+                            <option value="70" {% if selected_prodi == '70' %}selected{% endif %}>PENDIDIKAN DOKTER</option>
                         {% endif %}
                     </select>
                     <input type="submit" value="Lihat" class="btn btn-primary" style="margin-left:8px; font-weight:600; padding:6px 16px;">
@@ -41,9 +41,6 @@
             <i class="fa fa-list-alt"></i>
             &nbsp;
             <strong>Paket Semester {{ sem }}</strong>
-            <span style="font-weight:normal; font-size:12px; color:#555; margin-left:6px;">
-                ({{ sem_courses|length }} Mata Kuliah Ditawarkan)
-            </span>
             <div style="float:right;">
                 <span class="fontAwesomeDown{{ sem }}" style="display: inline;">
                     <i class="fa fa-chevron-circle-down"></i>
@@ -61,20 +58,21 @@
                 <thead style="background:#ecf0f2; color:#000;">
                     <tr>
                         <th width="4%" class="text-center">No.</th>
-                        <th width="11%">Kode</th>
-                        <th width="25%">MataKuliah</th>
-                        <th width="21%">Nama Dosen</th>
-                        <th width="8%" class="text-center">Kelas</th>
+                        <th width="10%">Kode</th>
+                        <th width="19%">MataKuliah</th>
+                        <th width="17%">Waktu &amp; Tempat</th>
+                        <th width="16%">Nama Dosen</th>
+                        <th width="7%" class="text-center">Kelas</th>
                         <th width="5%" class="text-center">W/P</th>
                         <th width="5%" class="text-center">SKS</th>
-                        <th width="10%" class="text-center">KUOTA KELAS</th>
-                        <th width="11%" class="text-center">STATUS KELAS</th>
+                        <th width="8%" class="text-center">KUOTA KELAS</th>
+                        <th width="9%" class="text-center">STATUS KELAS</th>
                     </tr>
                 </thead>
                 <tbody>
                     {% if not sem_courses %}
                     <tr>
-                        <td colspan="9" class="text-center text-muted" style="padding:20px;">
+                        <td colspan="10" class="text-center text-muted" style="padding:20px;">
                             <i class="fa fa-info-circle"></i> Tidak ada mata kuliah yang ditawarkan untuk Paket Semester {{ sem }} pada filter Prodi ini.
                         </td>
                     </tr>
@@ -89,12 +87,10 @@
                         </td>
                         <td>
                             <b>{{ c.name }}</b>
-                            <br>
-                            <small class="text-muted">
-                                <i class="fa fa-clock-o"></i> {{ c.schedule_day }}, {{ c.schedule_time }}
-                                &nbsp;|&nbsp;
-                                <i class="fa fa-building-o"></i> {{ c.room }}
-                            </small>
+                        </td>
+                        <td>
+                            <div><i class="fa fa-clock-o text-muted"></i> {{ c.schedule_day }}, {{ c.schedule_time }}</div>
+                            <small class="text-muted"><i class="fa fa-map-marker"></i> {{ c.room }}</small>
                         </td>
                         <td>
                             <i class="fa fa-user-circle text-muted"></i> {{ c.lecturer_name or 'Belum Ditugaskan' }}
@@ -145,34 +141,8 @@
     {% if reg_status == 'Buka' or current_role != 'mahasiswa' %}
     <div class="divTombol" align="center" style="margin:20px 0;">
         <a href="/krs" class="btn btn-primary" style="font-weight:700; padding:9px 24px; font-size:13px;">
-            <i class="fa fa-pencil-square-o"></i> Lanjut Memilih Mata Kuliah di KRS &rarr;
-        </a>
-        <a href="/usulan" class="btn btn-default" style="margin-left:10px; font-weight:600; padding:9px 20px; font-size:13px;">
-            <i class="fa fa-lightbulb-o"></i> Usulkan MK Baru / Lintas Prodi
-        </a>
-        <a href="/hasil_penilaian" class="btn btn-default" style="margin-left:10px; font-weight:600; padding:9px 20px; font-size:13px;">
-            <i class="fa fa-graduation-cap"></i> Hasil Penilaian SA
-        </a>
-        <a target="_blank" class="btn btn-default" href="/cetak_krs" style="margin-left:10px; font-weight:600; padding:9px 20px; font-size:13px;">
-            <i class="fa fa-print"></i> Cetak Daftar / KRS Sah
+            <i class="fa fa-pencil-square-o"></i> ISI KRS
         </a>
     </div>
     {% endif %}
-</div>
-
-<!-- PETUNJUK AREA -->
-<div class="petunjuk-area">
-    <h5 style="margin-top:0; font-weight:700; color:#212529;">
-        <i class="fa fa-info-circle text-primary"></i> Petunjuk Penggunaan Katalog Matakuliah:
-    </h5>
-    <ul style="padding-left:20px; font-size:12px; color:#555; margin-bottom:0; line-height:1.6;">
-        <li>Gunakan filter <b>Program Studi</b> di atas untuk melihat mata kuliah Prodi sendiri atau mata kuliah <b>Lintas Prodi</b> (Sistem Informasi, dll).</li>
-        {% if reg_status == 'Buka' or current_role != 'mahasiswa' %}
-        <li>Jika mata kuliah belum tersedia di katalog, ajukan melalui menu <b><a href="/usulan">Usulan MK Baru &amp; Lintas Prodi</a></b>.</li>
-        <li>Untuk memilih mata kuliah dan mengajukan rencana studi (maksimal {{ max_sks }} SKS), silakan buka menu <b><a href="/krs">Pengisian KRS</a></b>.</li>
-        {% else %}
-        <li>Periode pengisian KRS Semester Antara saat ini sedang <b>ditutup</b> oleh Program Studi. Halaman ini hanya menampilkan daftar mata kuliah yang disajikan.</li>
-        <li>Apabila Anda sudah mengikuti Semester Antara, silakan lihat nilai akhir pada menu <b><a href="/hasil_penilaian">Hasil Penilaian &amp; Nilai SA</a></b>.</li>
-        {% endif %}
-    </ul>
 </div>

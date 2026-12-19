@@ -1,9 +1,11 @@
+import json
 from flask import Blueprint, flash, redirect, render_template, request, url_for
 
 from routes.decorators import roles_required
 from services import (
     expire_invoice,
     get_all_invoices,
+    get_config,
     process_expired_invoices,
     reconcile_manual_payment,
     set_config,
@@ -13,10 +15,29 @@ from services import (
 keuangan_bp = Blueprint('keuangan', __name__, url_prefix='/keuangan')
 
 
+def _get_custom_tariffs() -> list[dict]:
+    raw = get_config('custom_rumpun_tariffs', '[]') or '[]'
+    try:
+        items = json.loads(raw)
+        if isinstance(items, list):
+            return [
+                {'name': str(x.get('name', '')).strip(), 'rate': int(x.get('rate', 0))}
+                for x in items
+                if str(x.get('name', '')).strip()
+            ]
+    except (TypeError, ValueError):
+        pass
+    return []
+
+
 @keuangan_bp.route('/tarif')
 @roles_required('keuangan')
 def tarif():
-    return render_template('keuangan_tarif.html', active_tab='keuangan_tarif')
+    return render_template(
+        'keuangan_tarif.html',
+        custom_tariffs=_get_custom_tariffs(),
+        active_tab='keuangan_tarif',
+    )
 
 
 @keuangan_bp.route('/tarif/update', methods=['POST'])
@@ -35,12 +56,62 @@ def tarif_update():
         flash("Nominal tarif biaya per SKS tidak boleh bernilai negatif.", "danger")
         return redirect(url_for('keuangan.tarif'))
 
+    custom_tariffs = _get_custom_tariffs()
+    updated_custom = []
+    for idx, item in enumerate(custom_tariffs):
+        raw_val = request.form.get(f'custom_rate_{idx}')
+        if raw_val is not None:
+            try:
+                rate_val = int(raw_val)
+            except (TypeError, ValueError):
+                flash(f"Nominal tarif untuk {item['name']} harus berupa angka valid.", "danger")
+                return redirect(url_for('keuangan.tarif'))
+            if rate_val < 0:
+                flash("Nominal tarif tidak boleh bernilai negatif.", "danger")
+                return redirect(url_for('keuangan.tarif'))
+            updated_custom.append({'name': item['name'], 'rate': rate_val})
+        else:
+            updated_custom.append(item)
+
     set_config('sks_rate', parsed_reguler)
     set_config('sks_rate_kesehatan', parsed_kesehatan)
-    flash(
-        f"Tarif biaya SKS diperbarui: Sarjana Reguler Rp{parsed_reguler:,} | Ilmu Kesehatan Rp{parsed_kesehatan:,} (SK Rektor 686/2025).",
-        "success",
-    )
+    set_config('custom_rumpun_tariffs', json.dumps(updated_custom))
+    flash("Tarif biaya per SKS berhasil diperbarui.", "success")
+    return redirect(url_for('keuangan.tarif'))
+
+
+@keuangan_bp.route('/tarif/add', methods=['POST'])
+@roles_required('keuangan')
+def tarif_add():
+    name = (request.form.get('rumpun_name') or '').strip()
+    raw_rate = request.form.get('rumpun_rate', '0')
+    if not name:
+        flash("Nama rumpun wajib diisi.", "danger")
+        return redirect(url_for('keuangan.tarif'))
+    try:
+        rate = int(raw_rate)
+    except (TypeError, ValueError):
+        flash("Nominal tarif harus berupa angka valid.", "danger")
+        return redirect(url_for('keuangan.tarif'))
+    if rate < 0:
+        flash("Nominal tarif tidak boleh bernilai negatif.", "danger")
+        return redirect(url_for('keuangan.tarif'))
+
+    custom_tariffs = _get_custom_tariffs()
+    custom_tariffs.append({'name': name, 'rate': rate})
+    set_config('custom_rumpun_tariffs', json.dumps(custom_tariffs))
+    flash(f"Rumpun '{name}' berhasil ditambahkan.", "success")
+    return redirect(url_for('keuangan.tarif'))
+
+
+@keuangan_bp.route('/tarif/delete/<int:idx>', methods=['POST'])
+@roles_required('keuangan')
+def tarif_delete(idx: int):
+    custom_tariffs = _get_custom_tariffs()
+    if 0 <= idx < len(custom_tariffs):
+        removed = custom_tariffs.pop(idx)
+        set_config('custom_rumpun_tariffs', json.dumps(custom_tariffs))
+        flash(f"Rumpun '{removed['name']}' dihapus.", "warning")
     return redirect(url_for('keuangan.tarif'))
 
 

@@ -1,7 +1,7 @@
 import secrets
 from flask import Blueprint, flash, redirect, render_template, request, session, url_for
 
-from routes.decorators import ROLE_LABELS, get_logged_in_user, normalize_role
+from routes.decorators import get_logged_in_user
 from services import authenticate_user
 
 auth_bp = Blueprint('auth', __name__)
@@ -37,9 +37,6 @@ def login():
         session['user_id'] = user['id']
         session['login_nonce'] = secrets.token_hex(8)
         session.permanent = True
-
-        role_name = ROLE_LABELS.get(normalize_role(user['role']), user['role'])
-        flash(f"Selamat datang, {user['name']} ({role_name}).", "success")
 
         if _is_safe_next_url(next_url):
             return redirect(next_url)

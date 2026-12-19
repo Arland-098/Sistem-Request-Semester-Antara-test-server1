@@ -27,18 +27,61 @@ def dashboard():
     lecturer_id, allow_any = _resolve_lecturer_scope()
     courses = get_courses_list(prodi_code='ALL')
     my_courses = courses if allow_any else [c for c in courses if c['lecturer_id'] == lecturer_id]
-    dispensation_courses = [
-        c for c in my_courses
-        if c['dispensation_requested'] == 1 or c['status'] == 'Menunggu Kebijakan Prodi'
-    ]
-    official_roster = get_lecturer_official_roster(None if allow_any else lecturer_id)
 
     return render_template(
         'dosen_dashboard.html',
         courses=my_courses,
-        dispensation_courses=dispensation_courses,
-        official_roster=official_roster,
         active_tab='dosen',
+    )
+
+
+@dosen_bp.route('/dosen/peserta')
+@roles_required('dosen')
+def peserta():
+    lecturer_id, allow_any = _resolve_lecturer_scope()
+    official_roster = get_lecturer_official_roster(None if allow_any else lecturer_id)
+
+    course_map = {}
+    for r in official_roster:
+        cid = r['course_id']
+        if cid not in course_map:
+            course_map[cid] = {
+                'course_id': cid,
+                'course_code': r['course_code'],
+                'course_name': r['course_name'],
+                'sks': r['sks'],
+                'schedule_day': r['schedule_day'],
+                'schedule_time': r['schedule_time'],
+                'room': r['room'],
+                'class_status': r['class_status'],
+                'student_count': 0,
+            }
+        course_map[cid]['student_count'] += 1
+
+    return render_template(
+        'dosen_peserta.html',
+        schedule_courses=list(course_map.values()),
+        active_tab='dosen_peserta',
+    )
+
+
+@dosen_bp.route('/dosen/peserta/<int:course_id>')
+@roles_required('dosen')
+def peserta_detail(course_id: int):
+    lecturer_id, allow_any = _resolve_lecturer_scope()
+    course = get_course_by_id(course_id)
+    if not course or (not allow_any and course['lecturer_id'] != lecturer_id):
+        flash("Anda tidak berwenang melihat daftar mahasiswa pada mata kuliah tersebut.", "danger")
+        return redirect(url_for('dosen.peserta'))
+
+    official_roster = get_lecturer_official_roster(None if allow_any else lecturer_id)
+    students = [r for r in official_roster if r['course_id'] == course_id]
+
+    return render_template(
+        'dosen_peserta_detail.html',
+        course=course,
+        students=students,
+        active_tab='dosen_peserta',
     )
 
 
@@ -94,7 +137,6 @@ def penilaian_simpan(item_id: int):
         lecturer_id=lecturer_id,
         allow_any=allow_any,
         numeric_score_raw=request.form.get('numeric_score'),
-        decision=request.form.get('decision', 'auto'),
         grade_notes=request.form.get('grade_notes', ''),
     )
     flash(message, 'success' if success else 'danger')

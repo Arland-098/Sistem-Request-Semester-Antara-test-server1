@@ -8,11 +8,11 @@ from services import (
     create_user,
     delete_user,
     get_all_proposals,
+    get_all_student_grades_grouped,
     get_courses_list,
     get_dpas,
     get_lecturers,
     get_programs,
-    get_student_grades,
     get_users_by_role,
     update_program,
     update_user,
@@ -46,7 +46,8 @@ def mahasiswa_list():
     programs = get_programs(active_only=False)
     courses = get_courses_list(prodi_code='ALL')
 
-    grades_by_student = {s['id']: get_student_grades(s['id']) for s in students}
+    all_grades = get_all_student_grades_grouped()
+    grades_by_student = {s['id']: all_grades.get(s['id'], []) for s in students}
     return render_template(
         'master_mahasiswa.html',
         students=students,
@@ -230,9 +231,23 @@ def prodi_list():
 @master_bp.route('/prodi/add', methods=['POST'])
 @roles_required('superadmin')
 def prodi_add():
+    raw_code = (request.form.get('code') or '').strip()
+    if not raw_code:
+        existing_codes = {
+            int(p['code']) for p in get_programs(active_only=False)
+            if str(p['code']).isdigit()
+        }
+        next_num = max(existing_codes, default=100) + 1
+        raw_code = str(next_num)
+
+    name = (request.form.get('name') or '').strip()
+    jenjang = (request.form.get('jenjang') or 'S1').strip().upper()
+    if name and jenjang in ('S2', 'S3', 'D3') and f'({jenjang})' not in name:
+        name = f"{name} ({jenjang})"
+
     success, message = create_program(
-        code=request.form.get('code', ''),
-        name=request.form.get('name', ''),
+        code=raw_code,
+        name=name,
         faculty=request.form.get('faculty', 'Fakultas Sains dan Teknologi'),
         rumpun_ilmu=request.form.get('rumpun_ilmu', 'Sarjana Reguler'),
         status_buka_sa=request.form.get('status_buka_sa', 'Menyelenggarakan'),

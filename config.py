@@ -1,4 +1,5 @@
 import os
+import warnings
 from datetime import timedelta
 from urllib.parse import parse_qsl, quote, urlencode, urlsplit, urlunsplit
 
@@ -143,12 +144,20 @@ def _resolve_db_path() -> str:
 
 
 class Config:
-    SECRET_KEY = os.environ.get('SECRET_KEY') or 'uin-semesta-semester-antara-secret-key-2026'
+    _DEFAULT_SECRET_KEY = 'uin-semesta-semester-antara-secret-key-2026'
+    SECRET_KEY = os.environ.get('SECRET_KEY') or _DEFAULT_SECRET_KEY
     DATABASE_URL = _resolve_db_url()
     DATABASE_PATH = _resolve_db_path()
     HOST = os.environ.get('HOST', '127.0.0.1')
     PORT = int(os.environ.get('PORT', '5000'))
     DEBUG = os.environ.get('FLASK_DEBUG', '0').lower() in ('1', 'true', 'yes')
+
+    if is_vercel_runtime() and SECRET_KEY == _DEFAULT_SECRET_KEY:
+        warnings.warn(
+            "SECRET_KEY environment variable is not set; using insecure default fallback.",
+            RuntimeWarning,
+            stacklevel=2,
+        )
 
     # Session hardening for Flask cookies (local & Vercel HTTPS)
     SESSION_COOKIE_HTTPONLY = True

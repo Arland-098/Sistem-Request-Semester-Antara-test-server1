@@ -5,7 +5,7 @@ from services import get_user_by_id
 
 ROLE_LABELS = {
     'mahasiswa': 'Mahasiswa',
-    'dpa': 'Dosen Pembimbing Akademik (DPA)',
+    'dpa': 'Dosen Pembimbing Akademik',
     'dosen': 'Dosen Pengampu Mata Kuliah',
     'prodi': 'Program Studi / Admin Prodi',
     'keuangan': 'Bagian Keuangan',

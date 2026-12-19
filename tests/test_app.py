@@ -12,9 +12,11 @@ from app import create_app
 from config import _resolve_db_path, normalize_database_url
 from database import get_db, init_db, translate_placeholders
 from services import (
+    create_program,
     create_user,
     get_courses_list,
     get_user_by_username,
+    submit_course_proposal,
     submit_student_krs,
     sync_invoices_for_ready_applications,
 )
@@ -220,7 +222,7 @@ class SemesterAntaraPdfWorkflowTestCase(unittest.TestCase):
         # DPA login using NIP still works
         res_dpa = self._login('197904102006042001', 'dpa123')
         self.assertEqual(res_dpa.status_code, 200)
-        self.assertIn(b'Dosen Pembimbing Akademik (DPA)', res_dpa.data)
+        self.assertIn(b'Dosen Pembimbing Akademik', res_dpa.data)
 
         res_out = self._logout()
         self.assertIn(b'berhasil logout', res_out.data)
@@ -440,7 +442,8 @@ class SemesterAntaraPdfWorkflowTestCase(unittest.TestCase):
         # DPA approves -> BR-08: NO invoice yet because registration is still open & classes not finalized!
         self._login('197904102006042001', 'dpa123')
         res_acc = self.client.post(f'/dpa/approve/{app_id}', follow_redirects=True)
-        self.assertIn(b'DISETUJUI DPA', res_acc.data)
+        self.assertIn(b'Disetujui', res_acc.data)
+        self.assertIn(b'disetujui. Tagihan VA', res_acc.data)
         with self.app.app_context():
             conn = get_db()
             try:
@@ -461,11 +464,7 @@ class SemesterAntaraPdfWorkflowTestCase(unittest.TestCase):
         )
         self.assertIn(b'diterbitkan ke Katalog Resmi', res_rev_prop.data)
 
-        # Eksepsi 1a UC-PRD-07: cannot set class 'Dibuka' before closing registration
-        res_early_open = self.client.post(f'/prodi/status/{c_big}', data={'status': 'Dibuka'}, follow_redirects=True)
-        self.assertIn(b'dinonaktifkan sebelum periode pendaftaran ditutup', res_early_open.data)
-
-        # Close registration (Auto-Check 3) -> < 10 becomes 'Menunggu Kebijakan Prodi'
+        # Close registration (Auto-Check 3) -> < 10 becomes 'Dibuka' by default (can be adjusted in Monitoring)
         res_tutup = self.client.post('/prodi/tutup', follow_redirects=True)
         self.assertIn(b'resmi DITUTUP', res_tutup.data)
 
@@ -473,11 +472,9 @@ class SemesterAntaraPdfWorkflowTestCase(unittest.TestCase):
         res_open_big = self.client.post(f'/prodi/status/{c_big}', data={'status': 'Dibuka'}, follow_redirects=True)
         self.assertIn(b'berhasil ditetapkan menjadi: Dibuka', res_open_big.data)
 
-        # Request dispensation for small class FST6091106 (< 10) -> cannot finalize before lecturer agrees
+        # Request dispensation for small class FST6091106 (< 10) -> sent to lecturer dashboard
         res_req_disp = self.client.post(f'/prodi/dispensasi/request/{c_small}', follow_redirects=True)
         self.assertIn(b'dikirim ke dasbor Dosen Pengampu', res_req_disp.data)
-        res_premature_disp = self.client.post(f'/prodi/status/{c_small}', data={'status': 'Dispensasi Buka'}, follow_redirects=True)
-        self.assertIn(b'belum mengonfirmasi', res_premature_disp.data)
         self._logout()
 
         # 4. Dosen Pengampu confirms FR-10 regular class (TIF3104) & FR-11 dispensation (FST6091106)
@@ -535,7 +532,7 @@ class SemesterAntaraPdfWorkflowTestCase(unittest.TestCase):
 
         # 7. Dosen Pengampu now sees IHSAN as official paid participant (FR-12)
         self._login('198003152006042002', 'dosen123')
-        dosen_html = self.client.get('/dosen').data.decode('utf-8')
+        dosen_html = self.client.get(f'/dosen/peserta/{c_big}').data.decode('utf-8')
         self.assertIn('IHSAN MUBAROK', dosen_html)
         self._logout()
 
@@ -543,7 +540,7 @@ class SemesterAntaraPdfWorkflowTestCase(unittest.TestCase):
         self._login('1084729301', 'mhs123')
         res_print = self.client.get('/cetak_krs')
         self.assertEqual(res_print.status_code, 200)
-        self.assertIn(b'KARTU RENCANA STUDI (KRS) SAH', res_print.data)
+        self.assertIn(b'KARTU RENCANA STUDI (KRS) &mdash; SEMESTER ANTARA', res_print.data)
         self.assertIn(b'Anif Hanifa Setianingrum, M.Si.', res_print.data)
 
     def test_ilmu_kesehatan_rate_and_superadmin_master_crud(self):
@@ -814,19 +811,19 @@ class SemesterAntaraPdfWorkflowTestCase(unittest.TestCase):
         self.assertIn(b'resmi DITUTUP', res_tutup.data)
         self._logout()
 
-        # 3. Mahasiswa visiting / sees exact warning box below welcome banner, offered courses only, no KRS link/button
+        # 3. Mahasiswa visiting / sees exact warning box above offered courses, no KRS link/button
         self._login('1084729301', 'mhs123')
         home_html = self.client.get('/').data.decode('utf-8')
         self.assertIn('id="closedKrsWarningBox"', home_html)
         self.assertIn('PERINGATAN', home_html)
         self.assertIn('Bukan Periode Mengisi KRS Semester Antara.', home_html)
         self.assertIn('Informasi Matakuliah Ditawarkan', home_html)
-        self.assertNotIn('Lanjut Memilih Mata Kuliah di KRS', home_html)
+        self.assertNotIn('ISI KRS', home_html)
+        self.assertNotIn('Selamat Datang,', home_html)
         self.assertNotIn('href="/krs"', home_html)
         self.assertNotIn('href="/usulan"', home_html)
 
-        # Warning box must appear right below the welcome box
-        self.assertLess(home_html.index('Selamat Datang,'), home_html.index('id="closedKrsWarningBox"'))
+        # Warning box must appear right above the catalog section
         self.assertLess(home_html.index('id="closedKrsWarningBox"'), home_html.index('Informasi Matakuliah Ditawarkan'))
 
         # 4. Direct access to /krs, /krs/submit, /usulan is blocked & redirected to /
@@ -891,7 +888,10 @@ class SemesterAntaraPdfWorkflowTestCase(unittest.TestCase):
             self._login(nim, 'mhs123')
             r_page = self.client.get('/hasil_penilaian')
             self.assertEqual(r_page.status_code, 200)
-            self.assertIn('Terisi Nilai', r_page.data.decode('utf-8'))
+            r_html = r_page.data.decode('utf-8')
+            self.assertIn('Paket Semester 1', r_html)
+            self.assertNotIn('Terisi Nilai', r_html)
+            self.assertNotIn('grade-pill', r_html)
             self._logout()
 
         # All 4 student accounts must have distinct randomized grade profiles
@@ -983,35 +983,34 @@ class SemesterAntaraPdfWorkflowTestCase(unittest.TestCase):
     def test_admin_users_add_keuangan_superadmin_only_and_auto_unit(self):
         self._login('superadmin', 'superadmin123')
 
-        # Page still displays all users in the table, while Add modal only allows Keuangan & Super Admin without prodi_code/username fields
+        # Page displays all users in the table, and Add modal supports all valid roles + prodi_code without username field
         res_page = self.client.get('/admin/users')
         self.assertEqual(res_page.status_code, 200)
         html = res_page.data.decode('utf-8')
         self.assertIn('IHSAN MUBAROK', html)  # Mahasiswa still visible in RBAC table
         add_modal_html = html.split('id="addUserModal"', 1)[1]
-        self.assertNotIn('name="prodi_code"', add_modal_html)
+        self.assertIn('name="prodi_code"', add_modal_html)
         self.assertNotIn('name="username"', add_modal_html)
         self.assertIn('value="keuangan"', add_modal_html)
         self.assertIn('value="superadmin"', add_modal_html)
-        self.assertNotIn('value="mahasiswa"', add_modal_html)
-        self.assertNotIn('value="dosen"', add_modal_html)
+        self.assertIn('value="mahasiswa"', add_modal_html)
+        self.assertIn('value="dosen"', add_modal_html)
 
-        # Reject non-keuangan/non-superadmin roles via POST /admin/users/add
-        for blocked_role in ('mahasiswa', 'dpa', 'dosen', 'prodi'):
-            res_rej = self.client.post(
-                '/admin/users/add',
-                data={
-                    'nim_nip': f'blocked_{blocked_role}',
-                    'name': 'Blocked Account',
-                    'email': f'{blocked_role}@uinjkt.ac.id',
-                    'password': 'secret123',
-                    'role': blocked_role,
-                },
-                follow_redirects=True,
-            )
-            self.assertIn(b'hanya untuk Bagian Keuangan dan Super Admin', res_rej.data)
-            with self.app.app_context():
-                self.assertIsNone(get_user_by_username(f'blocked_{blocked_role}'))
+        # Reject invalid roles via POST /admin/users/add
+        res_rej = self.client.post(
+            '/admin/users/add',
+            data={
+                'nim_nip': 'blocked_invalid',
+                'name': 'Blocked Account',
+                'email': 'invalid@uinjkt.ac.id',
+                'password': 'secret123',
+                'role': 'invalid_role',
+            },
+            follow_redirects=True,
+        )
+        self.assertIn(b'Peran pengguna tidak valid', res_rej.data)
+        with self.app.app_context():
+            self.assertIsNone(get_user_by_username('blocked_invalid'))
 
         # Create Bagian Keuangan account -> auto-unit 'Biro Perencanaan & Keuangan' & can login by username
         res_keu = self.client.post(
@@ -1219,11 +1218,11 @@ class SemesterAntaraPdfWorkflowTestCase(unittest.TestCase):
             self.assertEqual(stp['reason'], 'not_started')
         self._logout()
 
-        # 5. Mahasiswa visiting /usulan sees warning ("belum dibuka"), form is hidden, and POST is rejected
+        # 5. Mahasiswa visiting /usulan sees closed warning, form is hidden, and POST is rejected
         self._login('1084729301', 'mhs123')
         usulan_html = self.client.get('/usulan').data.decode('utf-8')
         self.assertIn('id="closedProposalWarningBox"', usulan_html)
-        self.assertIn('belum dibuka', usulan_html)
+        self.assertIn('Periode Usulan Mata Kuliah saat ini ditutup oleh Program Studi', usulan_html)
         self.assertNotIn('Kirim Usulan Mata Kuliah', usulan_html)
 
         res_post_usulan = self.client.post(
@@ -1273,6 +1272,152 @@ class SemesterAntaraPdfWorkflowTestCase(unittest.TestCase):
             self.assertEqual(get_feature_window_state('payment')['mode'], 'manual')
             self.assertEqual(get_feature_window_state('payment')['auto_open_at'], '')
         self._logout()
+
+    def test_ui_cleanup_and_waktu_tempat_columns(self):
+        # 1. Login page does not contain removed SK Rektor / Portal Akademik subtitle
+        login_html = self.client.get('/login').data.decode('utf-8')
+        self.assertNotIn('Berdasarkan SK Rektor Nomor 686 Tahun 2025 | Terintegrasi dengan Portal Akademik e-Semesta', login_html)
+
+        # 2. Mahasiswa catalog & KRS checks
+        res_mhs_login = self._login('1084729301', 'mhs123')
+        mhs_login_html = res_mhs_login.data.decode('utf-8')
+        self.assertNotIn('Selamat datang,', mhs_login_html)
+        self.assertNotIn('Selamat Datang,', mhs_login_html)
+
+        for path in ('/', '/katalog'):
+            html = self.client.get(path).data.decode('utf-8')
+            self.assertNotIn('Semester Aktif:', html)
+            self.assertNotIn('Berdasarkan SK Rektor Nomor 686 Tahun 2025 | Terintegrasi dengan Portal Akademik e-Semesta', html)
+            self.assertNotIn('Mata Kuliah Ditawarkan', html)
+            self.assertNotIn('Petunjuk Penggunaan Katalog Matakuliah', html)
+            self.assertIn('ISI KRS', html)
+            self.assertNotIn('Usulkan MK Baru / Lintas Prodi', html)
+            self.assertNotIn('Cetak Daftar / KRS Sah', html)
+            self.assertIn('Waktu &amp; Tempat', html)
+
+        # Verify concise DPA approval notification after DPA approves KRS
+        from services import get_student_application, get_user_by_username as _get_u
+        with self.app.app_context():
+            ihsan = _get_u('1084729301')
+            c_sample = get_courses_list('60')[0]
+            submit_student_krs(
+                ihsan['id'],
+                [{'course_id': c_sample['id'], 'jenis_pengambilan': 'Perbaikan Nilai'}],
+            )
+            app_row, _, _ = get_student_application(ihsan['id'])
+        self._logout()
+
+        self._login('dpa1', 'dpa123')
+        self.client.post(f"/dpa/approve/{app_row['id']}", follow_redirects=True)
+        self._logout()
+
+        self._login('1084729301', 'mhs123')
+        home_approved = self.client.get('/').data.decode('utf-8')
+        self.assertIn('id="dpaApprovedNotice"', home_approved)
+        self.assertIn('KRS Disetujui DPA.', home_approved)
+        self.assertIn('/tagihan', home_approved)
+        krs_approved = self.client.get('/krs').data.decode('utf-8')
+        self.assertIn('id="dpaApprovedNotice"', krs_approved)
+        self.assertIn('KRS Disetujui DPA.', krs_approved)
+        self.assertIn('/tagihan', krs_approved)
+
+        krs_html = self.client.get('/krs').data.decode('utf-8')
+        self.assertNotIn('Mata Kuliah Ditawarkan', krs_html)
+        self.assertNotIn('Mata Kuliah Boleh Perbaikan Nilai', krs_html)
+        self.assertNotIn('Status Sanksi:', krs_html)
+        self.assertIn('Waktu &amp; Tempat', krs_html)
+
+        mhs_page = self.client.get('/hasil_penilaian').data.decode('utf-8')
+        self.assertIn('Waktu &amp; Tempat', mhs_page)
+        self.assertNotIn('Terisi Nilai', mhs_page)
+        self.assertNotIn('grade-pill', mhs_page)
+        tables_section = mhs_page[mhs_page.index('<i class="fa fa-trophy text-primary">'):]
+        for color_cls in ('label-success', 'label-danger', 'label-warning', 'label-info'):
+            self.assertNotIn(color_cls, tables_section)
+        self._logout()
+
+        # Lunas student sees invoice course breakdown with Waktu & Tempat column and uncolored grades/status
+        self._login('1065829174', 'mhs123')
+        tagihan_page = self.client.get('/tagihan').data.decode('utf-8')
+        self.assertIn('Waktu &amp; Tempat', tagihan_page)
+        revand_nilai = self.client.get('/hasil_penilaian').data.decode('utf-8')
+        revand_tables = revand_nilai[revand_nilai.index('<i class="fa fa-trophy text-primary">'):]
+        self.assertNotIn('grade-pill', revand_tables)
+        for color_cls in ('label-success', 'label-danger', 'label-warning', 'label-info'):
+            self.assertNotIn(color_cls, revand_tables)
+        self._logout()
+
+        # 3. Superadmin home & role pages checks
+        res_sa = self._login('SUPERADMIN-01', 'superadmin123')
+        sa_home = res_sa.data.decode('utf-8')
+        self.assertNotIn('Selamat datang,', sa_home)
+        self.assertNotIn('Selamat Datang,', sa_home)
+        self.assertNotIn('Periode Pendaftaran:', sa_home)
+        self.assertNotIn('Berdasarkan SK Rektor Nomor 686 Tahun 2025 | Terintegrasi dengan Portal Akademik e-Semesta', sa_home)
+
+        dpa_html = self.client.get('/dpa').data.decode('utf-8')
+        self.assertIn('Nama Mata Kuliah yang Diambil', dpa_html)
+
+        for role_path in ('/prodi/katalog', '/prodi/monitoring', '/prodi/rekap'):
+            role_html = self.client.get(role_path).data.decode('utf-8')
+            self.assertIn('<th>Waktu</th>', role_html, f'Missing Waktu on {role_path}')
+            self.assertIn('<th>Tempat</th>', role_html, f'Missing Tempat on {role_path}')
+
+        for role_path in ('/dosen', '/dosen/penilaian'):
+            role_html = self.client.get(role_path).data.decode('utf-8')
+            self.assertIn('Waktu &amp; Tempat', role_html, f'Missing Waktu & Tempat on {role_path}')
+        self._logout()
+
+    def test_custom_rumpun_tariff_on_tagihan_and_proposal_code_sequence_after_delete(self):
+        # 1. Custom rumpun tariff added by Keuangan must be reflected on student's /tagihan page
+        self._login('keuangan', 'keuangan123')
+        res_add_tarif = self.client.post(
+            '/keuangan/tarif/add',
+            data={'rumpun_name': 'Magister Terapan', 'rumpun_rate': '450000'},
+            follow_redirects=True,
+        )
+        self.assertEqual(res_add_tarif.status_code, 200)
+        self._logout()
+
+        with self.app.app_context():
+            from services import get_student_sks_rate
+
+            create_program('88', 'Magister Informatika (S2)', 'FST')
+            conn = get_db()
+            try:
+                conn.execute("UPDATE programs SET rumpun_ilmu = 'Magister Terapan' WHERE code = '88'")
+                conn.commit()
+            finally:
+                conn.close()
+            create_user(
+                '1088000001',
+                'mhs123',
+                'MHS MAGISTER',
+                '1088000001',
+                'mahasiswa',
+                'Magister Informatika (S2)',
+                prodi_code='88',
+                ipk=3.70,
+                semester=6,
+            )
+            mag_stu = get_user_by_username('1088000001')
+            self.assertEqual(get_student_sks_rate(mag_stu['id']), 450000)
+
+        # 2. Deleting a course proposal must not cause UNIQUE constraint collision on next submit
+        with self.app.app_context():
+            stu = get_user_by_username('1084729301')
+            ok1, _ = submit_course_proposal(stu['id'], '60', 'TST101', 'Uji 1', 3, 5, False, reason='Alasan 1')
+            ok2, _ = submit_course_proposal(stu['id'], '60', 'TST102', 'Uji 2', 3, 5, False, reason='Alasan 2')
+            self.assertTrue(ok1 and ok2)
+            conn = get_db()
+            try:
+                first_row = conn.execute("SELECT id FROM course_proposals WHERE course_code = 'TST101'").fetchone()
+                conn.execute("DELETE FROM course_proposals WHERE id = ?", (first_row['id'],))
+                conn.commit()
+            finally:
+                conn.close()
+            ok3, msg3 = submit_course_proposal(stu['id'], '60', 'TST103', 'Uji 3', 3, 5, False, reason='Alasan 3')
+            self.assertTrue(ok3, msg3)
 
 
 if __name__ == '__main__':

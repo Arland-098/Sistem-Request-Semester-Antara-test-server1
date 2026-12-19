@@ -101,17 +101,13 @@
                 <img src="{{ url_for('static', filename='img/logo_client.png') }}" alt="Logo UIN Jakarta">
                 <div>
                     <div style="font-size:15.5px; font-weight:700; letter-spacing:0.3px;">PORTAL AKADEMIK e-SEMESTA</div>
-                    <div style="font-size:11.5px; color:#cbd5e1; margin-top:2px;">Sistem Pengajuan Semester Antara &mdash; UIN Jakarta</div>
                 </div>
             </div>
 
             <div class="login-card-body">
-                <h4 style="margin-top:0; margin-bottom:6px; font-weight:700; color:#1a1a1a;">
+                <h4 style="margin-top:0; margin-bottom:20px; font-weight:700; color:#1a1a1a;">
                     <i class="fa fa-lock"></i> Masuk ke Sistem
                 </h4>
-                <p class="text-muted" style="font-size:12.5px; margin-bottom:20px;">
-                    Silakan masuk menggunakan <b>NIM / NIP / Username</b> dan kata sandi akun Portal Akademik Anda.
-                </p>
 
                 {% with messages = get_flashed_messages(with_categories=true) %}
                     {% if messages %}
@@ -155,11 +151,6 @@
                         <i class="fa fa-sign-in"></i> Masuk Sekarang
                     </button>
                 </form>
-
-                <div class="login-meta-note">
-                    Layanan Semester Antara &bull; {{ active_semester }}<br>
-                    UIN Syarif Hidayatullah Jakarta
-                </div>
             </div>
         </div>
     </div>
@@ -168,9 +159,6 @@
 <div class="footer-uin text-center" style="margin-top:0;">
     <div class="container">
         <p style="margin:0; font-weight:600;">Sistem Pengajuan Semester Antara Terpusat &mdash; UIN Syarif Hidayatullah Jakarta</p>
-        <p style="margin:4px 0 0 0; font-size:11px; opacity:0.8;">
-            Berdasarkan SK Rektor Nomor 686 Tahun 2025 | Terintegrasi dengan Portal Akademik e-Semesta
-        </p>
     </div>
 </div>
 

@@ -280,11 +280,6 @@ def confirm_lecturer_teaching(course_id: int, agreed: bool) -> None:
 
 def request_class_dispensation(course_id: int) -> tuple[bool, str]:
     """Prodi requests dispensation confirmation from assigned lecturer."""
-    if get_config('registration_status', 'Buka') == 'Buka':
-        return False, (
-            "Evaluasi kelas & permintaan dispensasi hanya dapat dilakukan setelah periode pendaftaran ditutup."
-        )
-
     conn = get_db()
     try:
         course = conn.execute("SELECT * FROM courses WHERE id = ?", (course_id,)).fetchone()
@@ -333,10 +328,10 @@ def confirm_lecturer_dispensation(course_id: int, agreed: bool) -> None:
 
 def close_registration_and_mark_classes() -> tuple[int, int]:
     """
-    Auto-Check 3 & BR-05:
-    Kunci pendaftaran dan evaluasi kelas yang masih Ditawarkan/Menunggu:
-    - Pendaftar Disetujui DPA < min_quota -> tandai 'Menunggu Kebijakan Prodi'
-    - Pendaftar >= min_quota -> siap ditetapkan Prodi menjadi 'Dibuka'.
+    Kunci pendaftaran dan atur default kepastian kelas menjadi 'Dibuka'
+    untuk setiap mata kuliah aktif (yang belum Dibatalkan / Dispensasi Buka),
+    lalu sinkronkan tagihan VA mahasiswa yang sudah Disetujui DPA.
+    Prodi tetap dapat mengubah status kelas kapan saja di menu Monitoring.
     """
     set_config('registration_status', 'Tutup')
     min_quota = int(get_config('min_quota', '10') or 10)
@@ -347,12 +342,12 @@ def close_registration_and_mark_classes() -> tuple[int, int]:
     ready_quota_count = 0
     try:
         for course in courses:
-            if course['status'] in ('Ditawarkan', 'Menunggu'):
+            if course['status'] in ('Ditawarkan', 'Menunggu', 'Menunggu Kebijakan Prodi'):
+                conn.execute(
+                    "UPDATE courses SET status = 'Dibuka' WHERE id = ?",
+                    (course['id'],),
+                )
                 if course['approved_count'] < min_quota:
-                    conn.execute(
-                        "UPDATE courses SET status = 'Menunggu Kebijakan Prodi' WHERE id = ?",
-                        (course['id'],),
-                    )
                     under_quota_count += 1
                 else:
                     ready_quota_count += 1
@@ -421,26 +416,6 @@ def update_course_status(course_id: int, new_status: str) -> tuple[bool, str]:
     course = get_course_by_id(course_id)
     if not course:
         return False, f"Kelas #{course_id} tidak ditemukan."
-
-    reg_status = get_config('registration_status', 'Buka')
-    min_quota = int(get_config('min_quota', '10') or 10)
-
-    if new_status in ('Dibuka', 'Dispensasi Buka') and reg_status == 'Buka':
-        return False, (
-            "Fungsi penetapan kelas dinonaktifkan sebelum periode pendaftaran ditutup. "
-            "Silakan tutup periode pendaftaran terlebih dahulu."
-        )
-
-    if new_status == 'Dibuka' and course['approved_count'] < min_quota:
-        return False, (
-            f"Kelas {course['code']} hanya memiliki {course['approved_count']} pendaftar disetujui DPA "
-            f"(syarat minimal {min_quota} mahasiswa). Ajukan dispensasi ke Dosen Pengampu atau batalkan kelas."
-        )
-
-    if new_status == 'Dispensasi Buka' and course['lecturer_dispensation_agreed'] != 1:
-        return False, (
-            f"Dosen Pengampu untuk {course['code']} belum mengonfirmasi 'Bersedia' mengajar kelas dispensasi."
-        )
 
     conn = get_db()
     try:

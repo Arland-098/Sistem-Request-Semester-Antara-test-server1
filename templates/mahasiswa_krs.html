@@ -11,74 +11,8 @@
     <div class="col-lg-12">
         <div class="col-padded">
             <h4 class="page-header clearfix">
-                Pengisian Kartu Rencana Studi (KRS) &mdash; Semester Antara
+                Pengisian Kartu Rencana Studi Semester Antara
             </h4>
-
-            <!-- STUDENT PROFILE INFO STRIP -->
-            <div class="well well-sm" style="background:#f8f9fa; border-color:#e9ecef; margin-bottom:20px;">
-                <div class="row" style="font-size:12px;">
-                    <div class="col-md-3 col-sm-6">
-                        <strong>NIM:</strong> {{ student.nim_nip }}<br>
-                        <strong>Nama:</strong> {{ student.name }}
-                    </div>
-                    <div class="col-md-3 col-sm-6">
-                        <strong>Program Studi:</strong> {{ student.prodi }}<br>
-                        <strong>Semester Tempuh:</strong>
-                        <b>{{ student.semester }}</b>
-                        {% if student.semester >= 4 %}
-                            <span class="label label-success" style="font-size:10px;">Memenuhi (&ge; 4)</span>
-                        {% else %}
-                            <span class="label label-danger" style="font-size:10px;">Belum Memenuhi (&lt; 4)</span>
-                        {% endif %}
-                    </div>
-                    <div class="col-md-3 col-sm-6">
-                        <strong>IPK Terakhir:</strong>
-                        <b style="color:#000;">{{ "%.2f"|format(student.ipk or 0) }}</b>
-                        {% if (student.ipk or 0) >= 3.00 %}
-                            <span class="label label-info" style="font-size:10px;">Boleh MK Baru</span>
-                        {% else %}
-                            <span class="label label-warning" style="font-size:10px;">Khusus Perbaikan (&lt; 3,00)</span>
-                        {% endif %}
-                        <br>
-                        <strong>Status Sanksi:</strong>
-                        {% if (student.status_sanksi or 'Aktif Bebas Sanksi') == 'Aktif Bebas Sanksi' %}
-                            <span class="text-success"><b>Bebas Sanksi Akademik</b></span>
-                        {% else %}
-                            <span class="text-danger"><b>{{ student.status_sanksi }}</b></span>
-                        {% endif %}
-                    </div>
-                    <div class="col-md-3 col-sm-6">
-                        <strong>Dosen PA (DPA):</strong><br>
-                        <i class="fa fa-user-circle"></i> {{ student.dpa_name or 'Anif Hanifa Setianingrum, M.Si.' }}<br>
-                        <strong>Batas Maksimal:</strong> <b style="color:#000;">{{ max_sks }} SKS</b>
-                    </div>
-                </div>
-            </div>
-
-            <!-- RIWAYAT NILAI RINGKAS -->
-            {% if student_grades %}
-            {% set improv_grades = student_grades | selectattr('grade', 'in', ['C+', 'C', 'C-', 'D', 'E']) | list %}
-            <div class="panel panel-default" style="margin-bottom:18px;">
-                <div class="panel-heading clearfix" style="background:#f8f9fa; font-weight:700; font-size:12px;">
-                    <i class="fa fa-graduation-cap text-primary"></i>
-                    Mata Kuliah Boleh Perbaikan Nilai ({{ improv_grades|length }} dari {{ student_grades|length }} MK Riwayat Sem. 1–5)
-                    <a href="/hasil_penilaian" class="btn btn-xs btn-default pull-right" style="font-weight:600;">
-                        <i class="fa fa-list"></i> Lihat Semua Nilai Sem. 1–5
-                    </a>
-                </div>
-                <div class="panel-body" style="padding:10px 14px; font-size:12px;">
-                    {% if improv_grades %}
-                        {% for g in improv_grades %}
-                            <span class="label {% if g.grade in ['C-', 'D', 'E'] %}label-danger{% else %}label-warning{% endif %}" style="display:inline-block; margin:2px 4px 2px 0; font-size:11px;">
-                                {{ g.course_code }}: <b>{{ g.grade }}</b> (Boleh Perbaikan)
-                            </span>
-                        {% endfor %}
-                    {% else %}
-                        <span class="text-success"><i class="fa fa-check-circle"></i> Seluruh mata kuliah Semester 1–5 Anda sudah bernilai B- atau lebih tinggi.</span>
-                    {% endif %}
-                </div>
-            </div>
-            {% endif %}
 
             <!-- APPLICATION STATUS ALERT -->
             {% if app %}
@@ -96,36 +30,37 @@
                         {% endif %}
                     </div>
                 {% elif app.status == 'Disetujui DPA' %}
-                    <div class="alert alert-success">
-                        <i class="fa fa-check-circle"></i> <strong>Status Pengajuan: DISETUJUI DOSEN PA ({{ app.status_final }})</strong><br>
-                        KRS Anda telah disetujui Dosen Pembimbing Akademik (<i>"{{ app.dpa_notes or 'Disetujui' }}"</i>).
-                        {% if invoice %}
-                            Tagihan Virtual Account telah diterbitkan pada <b>{{ invoice.bank_name }}</b>.
-                            <div style="margin-top:8px;">
-                                <a href="/tagihan" class="btn btn-sm btn-primary"><i class="fa fa-credit-card"></i> Lihat Rincian Tagihan &amp; VA</a>
-                            </div>
-                        {% else %}
-                            Tagihan Virtual Account terbit otomatis setelah pendaftaran ditutup dan kelas dinyatakan <b>Dibuka / Dispensasi Buka</b> oleh Program Studi.
-                            {% if reg_status == 'Buka' %}
-                            <form action="/krs/cancel" method="POST" style="margin-top:8px;" onsubmit="return confirm('Batalkan pengajuan KRS ini sebelum pendaftaran tutup?')">
+                    <div id="dpaApprovedNotice" class="alert alert-success" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; padding:10px 15px;">
+                        <span>
+                            <i class="fa fa-check-circle"></i>
+                            <strong>KRS Disetujui DPA.</strong>
+                            {% if invoice %}
+                                Lanjut ke pembayaran tagihan VA.
+                            {% else %}
+                                Lanjut ke tahap berikutnya: menunggu penetapan kelas &amp; tagihan VA.
+                            {% endif %}
+                        </span>
+                        <div style="display:flex; gap:6px; align-items:center;">
+                            <a href="/tagihan" class="btn btn-xs btn-primary" style="font-weight:600;">
+                                Lanjut ke Tagihan VA &rarr;
+                            </a>
+                            {% if not invoice and reg_status == 'Buka' %}
+                            <form action="/krs/cancel" method="POST" style="display:inline-block; margin:0;" onsubmit="return confirm('Batalkan pengajuan KRS ini sebelum pendaftaran tutup?')">
                                 <button type="submit" class="btn btn-xs btn-danger"><i class="fa fa-ban"></i> Batalkan KRS</button>
                             </form>
                             {% endif %}
-                        {% endif %}
+                        </div>
                     </div>
                 {% elif app.status == 'Ditolak DPA' %}
                     <div class="alert alert-danger">
-                        <i class="fa fa-times-circle"></i> <strong>Status Pengajuan: DITOLAK DOSEN PA (Perlu Perbaikan)</strong><br>
+                        <i class="fa fa-times-circle"></i> <strong>Status Pengajuan: DITOLAK DOSEN PEMBIMBING AKADEMIK (Perlu Perbaikan)</strong><br>
                         <strong>Catatan DPA:</strong> "{{ app.dpa_notes or 'Silakan berkonsultasi dengan DPA dan sesuaikan mata kuliah yang diambil.' }}"<br>
                         <span style="font-size:12px;">Silakan konsultasi dengan DPA lalu ubah pilihan mata kuliah di bawah ini dan ajukan kembali sebelum pendaftaran ditutup.</span>
                     </div>
                 {% elif app.status == 'Lunas' %}
-                    <div class="alert alert-success">
-                        <i class="fa fa-shield"></i> <strong>Status Pengajuan: LUNAS &amp; TERDAFTAR RESMI</strong><br>
-                        Pembayaran biaya Semester Antara telah terverifikasi lunas. Anda dapat mencetak Kartu Rencana Studi (KRS) Sah resmi.
-                        <div style="margin-top:8px;">
-                            <a href="/cetak_krs" target="_blank" class="btn btn-sm btn-primary"><i class="fa fa-print"></i> Cetak Kartu Rencana Studi Sah</a>
-                        </div>
+                    <div class="alert alert-success" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; padding:10px 15px;">
+                        <span><i class="fa fa-check-circle"></i> Pembayaran biaya Semester Antara telah terverifikasi lunas.</span>
+                        <a href="/cetak_krs" target="_blank" class="btn btn-sm btn-primary"><i class="fa fa-print"></i> CETAK KARTU RENCANA STUDI</a>
                     </div>
                 {% elif app.status == 'Expired' %}
                     <div class="alert alert-danger">
@@ -145,10 +80,7 @@
             {% if reg_status != 'Buka' %}
                 <div class="alert alert-warning text-center" style="padding:24px; background:#fffcf0; border:2px dashed #f0ad4e;">
                     <span style="font-size:32px; color:#f0ad4e;"><i class="fa fa-lock"></i></span>
-                    <h4 style="margin-top:8px; color:#8a6d3b; font-weight:700;">MASA PENGISIAN KRS TELAH DITUTUP</h4>
-                    <p style="font-size:13px; color:#8a6d3b; margin-bottom:0;">
-                        Formulir pengisian dan perubahan KRS dikunci untuk evaluasi kuota kelas &amp; penerbitan tagihan VA.
-                    </p>
+                    <h4 style="margin-top:8px; margin-bottom:0; color:#8a6d3b; font-weight:700;">MASA PENGISIAN KRS TELAH DITUTUP</h4>
                 </div>
             {% endif %}
 
@@ -176,9 +108,6 @@
                             <i class="fa fa-list-alt"></i>
                             &nbsp;
                             <strong>Paket Semester {{ sem }}</strong>
-                            <span style="font-weight:normal; font-size:12px; color:#555; margin-left:6px;">
-                                ({{ sem_courses|length }} Mata Kuliah Ditawarkan)
-                            </span>
                             <div style="float:right;">
                                 <span class="krsFontDown{{ sem }}" style="display: inline;"><i class="fa fa-chevron-circle-down"></i></span>
                                 <span class="krsFontUp{{ sem }}" style="display: none;"><i class="fa fa-chevron-circle-up"></i></span>
@@ -193,10 +122,10 @@
                                     <tr>
                                         <th class="text-center" style="width: 45px;">Pilih</th>
                                         <th style="width: 90px;">Kode</th>
-                                        <th>Mata Kuliah &amp; Jadwal Luring</th>
+                                        <th>Mata Kuliah</th>
+                                        <th style="width: 185px;">Waktu &amp; Tempat</th>
                                         <th class="text-center" style="width: 45px;">SKS</th>
                                         <th>Dosen Pengampu</th>
-                                        <th style="width: 170px;">Jenis Pengambilan</th>
                                         <th class="text-center" style="width: 85px;">Sisa Kuota</th>
                                     </tr>
                                 </thead>
@@ -232,23 +161,13 @@
                                             <b>{{ c.name }}</b>
                                             {% if is_full %}<span class="label label-danger pull-right">Kuota Penuh</span>{% endif %}
                                             {% if is_cancelled %}<span class="label label-default pull-right">{{ c.status }}</span>{% endif %}
-                                            <br>
-                                            <small class="text-muted">
-                                                <i class="fa fa-calendar"></i> {{ c.schedule_day }}, {{ c.schedule_time }} | <i class="fa fa-building-o"></i> {{ c.room }}
-                                            </small>
+                                        </td>
+                                        <td>
+                                            <div><i class="fa fa-calendar text-muted"></i> {{ c.schedule_day }}, {{ c.schedule_time }}</div>
+                                            <small class="text-muted"><i class="fa fa-map-marker"></i> {{ c.room }}</small>
                                         </td>
                                         <td class="text-center col-sks"><b style="color:#000;">{{ c.sks }}</b></td>
                                         <td>{{ c.lecturer_name }}</td>
-                                        <td>
-                                            <select name="jenis_{{ c.id }}" class="form-control input-sm">
-                                                <option value="Perbaikan Nilai" {% if chosen_jenis == 'Perbaikan Nilai' %}selected{% endif %}>
-                                                    Perbaikan Nilai {% if hist %}(Nilai: {{ hist.grade }}){% endif %}
-                                                </option>
-                                                <option value="Mata Kuliah Baru" {% if chosen_jenis == 'Mata Kuliah Baru' %}selected{% endif %}>
-                                                    Mata Kuliah Baru (Akselerasi)
-                                                </option>
-                                            </select>
-                                        </td>
                                         <td class="text-center">
                                             <b>{{ c.quota - c.enrolled_count }}</b> kursi
                                         </td>
@@ -303,8 +222,7 @@
                                 <th>Kode MK</th>
                                 <th>Nama Mata Kuliah</th>
                                 <th class="text-center">SKS</th>
-                                <th>Jenis Pengambilan</th>
-                                <th>Jadwal &amp; Ruang</th>
+                                <th>Waktu &amp; Tempat</th>
                                 <th class="text-center">Status Kelas</th>
                                 <th class="text-center">Status Item KRS</th>
                             </tr>
@@ -317,10 +235,9 @@
                                 <td>{{ item.name }}</td>
                                 <td class="text-center col-sks"><b>{{ item.sks }}</b></td>
                                 <td>
-                                    {{ item.jenis_pengambilan }}
-                                    {% if item.nilai_lama %}<span class="label label-default">Nilai: {{ item.nilai_lama }}</span>{% endif %}
+                                    <div><i class="fa fa-clock-o text-muted"></i> {{ item.schedule_day }}, {{ item.schedule_time }}</div>
+                                    <small class="text-muted"><i class="fa fa-map-marker"></i> {{ item.room }}</small>
                                 </td>
-                                <td>{{ item.schedule_day }}, {{ item.schedule_time }} ({{ item.room }})</td>
                                 <td class="text-center">
                                     <span class="label label-info">{{ item.course_status }}</span>
                                 </td>
