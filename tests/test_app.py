@@ -1419,6 +1419,56 @@ class SemesterAntaraPdfWorkflowTestCase(unittest.TestCase):
             ok3, msg3 = submit_course_proposal(stu['id'], '60', 'TST103', 'Uji 3', 3, 5, False, reason='Alasan 3')
             self.assertTrue(ok3, msg3)
 
+    def test_app_env_detection_health_header_and_staging_banner(self):
+        from config import resolve_app_env
+
+        with patch.dict(os.environ, {}, clear=True):
+            self.assertEqual(resolve_app_env(), 'development')
+        with patch.dict(os.environ, {'VERCEL_ENV': 'preview'}, clear=True):
+            self.assertEqual(resolve_app_env(), 'staging')
+        with patch.dict(os.environ, {'VERCEL_ENV': 'production'}, clear=True):
+            self.assertEqual(resolve_app_env(), 'production')
+        with patch.dict(os.environ, {'APP_ENV': 'staging', 'VERCEL_ENV': 'production'}, clear=True):
+            self.assertEqual(resolve_app_env(), 'staging')
+
+        # Default test app is not staging: no staging banner on /login
+        login_default = self.client.get('/login').data.decode('utf-8')
+        self.assertNotIn('STAGING ENVIRONMENT', login_default)
+
+        # Staging app shows banner on /login and / and exposes X-App-Env: staging on /health
+        db_fd, db_path = tempfile.mkstemp(suffix='.db')
+        try:
+            staging_app = create_app({
+                'TESTING': True,
+                'APP_ENV': 'staging',
+                'DATABASE_URL': None,
+                'DATABASE_PATH': db_path,
+                'SECRET_KEY': 'staging-test-secret',
+            })
+            staging_client = staging_app.test_client()
+
+            with staging_client.get('/health') as res_health:
+                self.assertEqual(res_health.status_code, 200)
+                self.assertEqual(res_health.get_json(), {'status': 'ok'})
+                self.assertEqual(res_health.headers.get('X-App-Env'), 'staging')
+
+            login_staging = staging_client.get('/login').data.decode('utf-8')
+            self.assertIn('STAGING ENVIRONMENT', login_staging)
+
+            res_home = staging_client.post(
+                '/login',
+                data={'nim_nip': '1084729301', 'password': 'mhs123'},
+                follow_redirects=True,
+            )
+            self.assertEqual(res_home.status_code, 200)
+            self.assertIn('STAGING ENVIRONMENT', res_home.data.decode('utf-8'))
+        finally:
+            os.close(db_fd)
+            for ext in ('', '-wal', '-shm'):
+                path = f'{db_path}{ext}'
+                if os.path.exists(path):
+                    os.unlink(path)
+
 
 if __name__ == '__main__':
     unittest.main()

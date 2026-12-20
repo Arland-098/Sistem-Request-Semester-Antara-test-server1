@@ -1,5 +1,5 @@
 import zlib
-from flask import Flask, flash, redirect, request, session, url_for
+from flask import Flask, current_app, flash, redirect, request, session, url_for
 from werkzeug.middleware.proxy_fix import ProxyFix
 
 from config import Config
@@ -57,7 +57,10 @@ def create_app(config_overrides: dict | None = None) -> Flask:
             else None
         )
         cfg = get_all_configs()
+        app_env = current_app.config.get('APP_ENV', 'development')
         return {
+            'app_env': app_env,
+            'is_staging': app_env == 'staging',
             'current_user': user,
             'current_role': role,
             'current_role_label': ROLE_LABELS.get(role, role),

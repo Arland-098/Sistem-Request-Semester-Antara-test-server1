@@ -36,6 +36,18 @@ def is_vercel_runtime() -> bool:
     )
 
 
+def resolve_app_env() -> str:
+    explicit = (os.environ.get('APP_ENV') or '').strip().lower()
+    if explicit in ('production', 'staging', 'development', 'test'):
+        return explicit
+    vercel_env = (os.environ.get('VERCEL_ENV') or '').strip().lower()
+    if vercel_env == 'production':
+        return 'production'
+    if vercel_env == 'preview':
+        return 'staging'
+    return 'development'
+
+
 def normalize_database_url(raw_url: str | None) -> str | None:
     if not raw_url:
         return None
@@ -145,6 +157,7 @@ def _resolve_db_path() -> str:
 
 class Config:
     _DEFAULT_SECRET_KEY = 'uin-semesta-semester-antara-secret-key-2026'
+    APP_ENV = resolve_app_env()
     SECRET_KEY = os.environ.get('SECRET_KEY') or _DEFAULT_SECRET_KEY
     DATABASE_URL = _resolve_db_url()
     DATABASE_PATH = _resolve_db_path()

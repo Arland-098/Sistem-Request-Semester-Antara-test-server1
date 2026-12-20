@@ -111,12 +111,20 @@ Jika `DATABASE_URL` belum diisi, database SQLite lokal (`instance/academic.db`) 
 ## 🌐 Panduan Push & Deploy ke Hosting
 
 ### Opsi 1: Vercel + Cloud PostgreSQL (Direkomendasikan untuk Serverless)
-1. Siapkan database PostgreSQL cloud gratis (misalnya **Neon**, **Supabase**, atau **Vercel Postgres** di tab Storage Vercel) dan salin connection string-nya (`postgresql://...`).
+1. Siapkan **dua database PostgreSQL cloud terpisah** (misalnya 2 database/branch di **Neon** atau 2 project di **Supabase**): satu khusus **Staging** dan satu khusus **Production**. Salin masing-masing connection string-nya (`postgresql://...`).
 2. Import repository GitHub ini di dashboard **Vercel**.
-3. Di menu **Settings → Environment Variables** di Vercel, tambahkan:
-   - `SECRET_KEY` = string acak panjang yang aman
-   - `DATABASE_URL` = connection string PostgreSQL Anda *(jika menggunakan integrasi Vercel Postgres / Neon yang otomatis mengisi `POSTGRES_URL`, aplikasi juga langsung mengenalinya)*
-4. Klik **Deploy**. Vercel akan membaca `app.py`, `requirements.txt`, `vercel.json`, dan melayani aset `public/static/` melalui CDN. Tabel serta `49` mata kuliah awal akan otomatis dibuat pada request pertama.
+   - Branch `main` otomatis menjadi **Production Environment**.
+   - Branch `staging` otomatis menjadi **Staging / Preview Environment** dengan URL preview khusus branch.
+3. Di menu **Settings → Environment Variables** di Vercel, tambahkan variabel **terpisah sesuai scope (`Production` vs `Preview`)**:
+   - **Scope `Production` (branch `main`):**
+     - `APP_ENV` = `production`
+     - `SECRET_KEY` = string acak panjang khusus Production
+     - `DATABASE_URL` = connection string PostgreSQL **Production**
+   - **Scope `Preview` (branch `staging`):**
+     - `APP_ENV` = `staging`
+     - `SECRET_KEY` = string acak panjang khusus Staging (berbeda dari Production)
+     - `DATABASE_URL` = connection string PostgreSQL **Staging** *(wajib berbeda dari Production)*
+4. Klik **Deploy**. Vercel akan membaca `app.py`, `requirements.txt`, `vercel.json`, dan melayani aset `public/static/` melalui CDN. Tabel serta `49` mata kuliah awal akan otomatis dibuat pada request pertama. Endpoint `/health` mengembalikan header `X-App-Env` dan `X-DB-Backend` untuk verifikasi cepat.
 
 *(Catatan: apabila `DATABASE_URL` belum diisi di Vercel, aplikasi otomatis menggunakan fallback sementara `/tmp/academic.db` agar tidak terkena error read-only filesystem `/var/task`, namun data hanya bersifat sementara per-instance sampai `DATABASE_URL` PostgreSQL diset.)*
 

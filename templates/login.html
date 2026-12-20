@@ -94,6 +94,12 @@
 </head>
 <body>
 
+{% if is_staging %}
+<div class="staging-env-banner" role="status" style="background:#b45309; color:#fff; text-align:center; padding:6px 12px; font-size:12px; font-weight:700; letter-spacing:0.4px; border-bottom:1px solid #92400e;">
+    <i class="fa fa-flask"></i> STAGING ENVIRONMENT &mdash; Lingkungan Pengujian (Data terpisah dari Production)
+</div>
+{% endif %}
+
 <div class="login-wrapper">
     <div class="login-container">
         <div class="login-card">
